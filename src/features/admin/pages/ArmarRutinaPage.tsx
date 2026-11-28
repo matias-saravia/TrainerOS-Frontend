@@ -201,7 +201,7 @@ export default function ArmarRutinaPage() {
       // Made for one student: it is theirs right away
       if (forClient) {
         await assignRoutine.mutateAsync({ clientId: forClient.id, routineId: savedId })
-        navigate(`/admin/entrenamientos?alumno=${forClient.id}`)
+        navigate(`/admin/clientes/${forClient.id}`)
         return
       }
       navigate('/admin/entrenamientos')

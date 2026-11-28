@@ -11,6 +11,7 @@ import { dayKey, fromKey } from '../../../utils/dates'
 import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import ErrorState from '../../../components/ErrorState'
 import EmptyState from '../../../components/EmptyState'
+import WeekPlan from '../components/WeekPlan'
 import './ProgresoAlumnoPage.css'
 
 // A week without training is when the trainer should reach out
@@ -254,6 +255,8 @@ export default function ProgresoAlumnoPage() {
           <p className="strip__label">Semana del programa</p>
         </div>
       </section>
+
+      <WeekPlan clientId={client.id} nombre={client.nombre} />
 
       <section className="sheet progreso__sheet" aria-labelledby="progreso-sesiones">
         <div className="sheet__head">
