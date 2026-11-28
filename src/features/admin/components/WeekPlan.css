@@ -1,0 +1,23 @@
+/* The week: one row per day, with its routines or a way to make one */
+.week-plan { margin: 0 var(--gutter) 16px; }
+.week-plan__head { flex-wrap: wrap; gap: 8px 16px; }
+.week-plan__who { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--color-dusty-blue); }
+.week-plan__who select { min-height: 40px; max-width: 260px; padding: 0 10px; border: 1px solid var(--color-ivory); border-radius: var(--radius-sm); background: var(--color-surface); font: inherit; font-size: 15px; font-weight: 600; color: var(--color-midnight-blue); }
+.week-plan__who select:focus { outline: 2px solid var(--color-midnight-blue); outline-offset: -1px; }
+
+.week-plan__days { list-style: none; }
+.week-plan__day { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 56px; padding: 8px 20px; border-bottom: 1px solid var(--color-rule); }
+.week-plan__day:last-child { border-bottom: 0; }
+.week-plan__name { font-family: var(--font-display); font-size: 24px; font-weight: 800; line-height: 1; text-transform: uppercase; color: var(--color-midnight-blue); }
+.week-plan__routines { display: flex; flex-wrap: wrap; gap: 6px; }
+.week-plan__routine { min-height: 38px; padding: 0 12px; border: 1px solid var(--color-midnight-blue); border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-midnight-blue); font-size: 15px; font-weight: 700; cursor: pointer; }
+.week-plan__routine:hover { background: var(--color-midnight-blue); color: #fff; }
+.week-plan__add { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border: 1px dashed var(--color-ivory); border-radius: var(--radius-sm); background: none; color: var(--color-dusty-blue); font-size: 14px; font-weight: 600; cursor: pointer; }
+.week-plan__add:hover { border-color: var(--color-midnight-blue); color: var(--color-midnight-blue); }
+.week-plan__note { padding: 12px 20px; border-top: 1px solid var(--color-rule); font-size: 14px; color: var(--color-on-surface-var); }
+
+@media (max-width: 767px) {
+  .week-plan__day { grid-template-columns: 1fr; gap: 6px; padding: 10px 16px; }
+  .week-plan__routine, .week-plan__add { min-height: 44px; }
+  .week-plan__note { padding-inline: 16px; }
+}

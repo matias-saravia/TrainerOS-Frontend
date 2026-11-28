@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Block } from '../api/workouts.api'
 import type { Tables } from '../../../lib/supabase'
 import BlockCard from './BlockCard'
@@ -7,7 +8,12 @@ interface RoutineBuilderProps {
   blocks: Block[]
   onDropExercise: (exercise: Tables<'exercises'>) => void
   onDropExerciseToBlock: (blockId: string, exercise: Tables<'exercises'>) => void
+  /** "+ Ejercicio" on a block: pick an exercise to add to that block */
+  onAddToBlock: (blockId: string) => void
+  /** The block the next picked exercise goes into, if any */
+  targetBlockId?: string | null
   onRemoveBlock: (blockId: string) => void
+  onMoveBlock: (fromIndex: number, toIndex: number) => void
   onRemoveExercise: (blockId: string, exerciseId: string) => void
   onUpdateSetsReps: (blockId: string, exerciseId: string, sets: number, reps: string) => void
   onFinalize: () => void
@@ -19,13 +25,18 @@ export default function RoutineBuilder({
   blocks,
   onDropExercise,
   onDropExerciseToBlock,
+  onAddToBlock,
+  targetBlockId,
   onRemoveBlock,
+  onMoveBlock,
   onRemoveExercise,
   onUpdateSetsReps,
   onFinalize,
   totalExercises,
   estimatedMinutes,
 }: RoutineBuilderProps) {
+  // The block an exercise is being dragged over, to show where it lands
+  const [overBlockId, setOverBlockId] = useState<string | null>(null)
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault()
@@ -46,6 +57,7 @@ export default function RoutineBuilder({
   const handleDropToBlock = (e: React.DragEvent, blockId: string) => {
     e.preventDefault()
     e.stopPropagation()
+    setOverBlockId(null)
     try {
       const data = e.dataTransfer.getData('application/json')
       const exercise: Tables<'exercises'> = JSON.parse(data)
@@ -98,24 +110,36 @@ export default function RoutineBuilder({
         ) : (
           /* Block list */
           <div className="routine-builder__blocks">
-            {blocks.map((block) => (
-              <div key={block.id} className="routine-builder__block-wrap">
+            {blocks.map((block, index) => (
+              <div
+                key={block.id}
+                className="routine-builder__block-wrap"
+                data-over={overBlockId === block.id || targetBlockId === block.id}
+                // The whole block takes the drop, not only the strip under it
+                onDragOver={e => {
+                  handleDragOver(e)
+                  e.stopPropagation()
+                  if (overBlockId !== block.id) setOverBlockId(block.id)
+                }}
+                onDragLeave={e => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOverBlockId(null)
+                }}
+                onDrop={e => handleDropToBlock(e, block.id)}
+              >
                 <BlockCard
                   block={block}
                   onRemoveBlock={() => onRemoveBlock(block.id)}
+                  onMoveUp={index > 0 ? () => onMoveBlock(index, index - 1) : undefined}
+                  onMoveDown={index < blocks.length - 1 ? () => onMoveBlock(index, index + 1) : undefined}
                   onRemoveExercise={(exId) => onRemoveExercise(block.id, exId)}
                   onUpdateSetsReps={(exId, sets, reps) =>
                     onUpdateSetsReps(block.id, exId, sets, reps)
                   }
-                  onAddExercise={undefined}
+                  onAddExercise={() => onAddToBlock(block.id)}
                 />
-                {/* Per-block drop zone (add to superset) */}
-                <div
-                  className="routine-builder__block-drop"
-                  onDragOver={handleDragOver}
-                  onDrop={(e) => handleDropToBlock(e, block.id)}
-                >
-                  <span>Suelta aquí para agregar a este bloque</span>
+                {/* Shown while dragging over the block: where the exercise lands */}
+                <div className="routine-builder__block-drop" aria-hidden="true">
+                  <span>{targetBlockId === block.id ? 'Elegí un ejercicio para sumar a este bloque' : 'Soltá para sumarlo a este bloque'}</span>
                 </div>
               </div>
             ))}

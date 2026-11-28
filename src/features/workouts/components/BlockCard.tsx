@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Plus, X, Dumbbell } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus, X, Dumbbell } from 'lucide-react'
 import type { Block, BlockExercise } from '../api/workouts.api'
 import SetRepEditor from './SetRepEditor'
 import './BlockCard.css'
@@ -9,8 +9,10 @@ interface BlockCardProps {
   onRemoveBlock: () => void
   onRemoveExercise: (exerciseId: string) => void
   onUpdateSetsReps: (exerciseId: string, sets: number, reps: string) => void
-  onAddExercise?: () => void   // triggers picker in mobile
-  dragHandleProps?: Record<string, unknown>
+  onAddExercise?: () => void
+  /** Move the block one place up or down; missing at the ends */
+  onMoveUp?: () => void
+  onMoveDown?: () => void
 }
 
 export default function BlockCard({
@@ -19,6 +21,8 @@ export default function BlockCard({
   onRemoveExercise,
   onUpdateSetsReps,
   onAddExercise,
+  onMoveUp,
+  onMoveDown,
 }: BlockCardProps) {
   const [editingExercise, setEditingExercise] = useState<BlockExercise | null>(null)
   const isSuperset = block.type === 'superset' || block.exercises.length > 1
@@ -28,7 +32,14 @@ export default function BlockCard({
       <div className={`block-card${isSuperset ? ' block-card--superset' : ''}`}>
         {/* Header */}
         <div className="block-card__header">
-          <span className="block-card__handle" aria-hidden="true">≡</span>
+          <div className="block-card__order">
+            <button className="block-card__move" onClick={onMoveUp} disabled={!onMoveUp} aria-label={`Subir el bloque ${block.label}`}>
+              <ChevronUp size={16} strokeWidth={2} />
+            </button>
+            <button className="block-card__move" onClick={onMoveDown} disabled={!onMoveDown} aria-label={`Bajar el bloque ${block.label}`}>
+              <ChevronDown size={16} strokeWidth={2} />
+            </button>
+          </div>
           <span className="block-card__label">
             {isSuperset ? 'SUPERSERIE' : 'BLOQUE'} {block.label}
           </span>

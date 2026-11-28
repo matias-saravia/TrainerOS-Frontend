@@ -6,6 +6,7 @@ import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import ErrorState from '../../../components/ErrorState'
 import EmptyState from '../../../components/EmptyState'
 import ConfirmModal from '../../../components/ConfirmModal'
+import WeekPlan from '../components/WeekPlan'
 import './EntrenamientosPage.css'
 
 export default function EntrenamientosPage() {
@@ -64,6 +65,8 @@ function RutinasList() {
   if (error) return <ErrorState message={error.message} onRetry={() => refetch()} />
 
   return (
+    <>
+    {routines.length > 0 && <WeekPlan routines={routines} />}
     <section className="sheet entrenamientos-page__sheet">
       {deleteError && <div className="alert" role="alert">{deleteError}</div>}
       {routines.length === 0 ? (
@@ -140,5 +143,6 @@ function RutinasList() {
         }
       />
     </section>
+    </>
   )
 }

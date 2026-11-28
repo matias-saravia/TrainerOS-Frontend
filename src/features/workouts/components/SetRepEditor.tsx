@@ -37,8 +37,12 @@ export default function SetRepEditor({
     return () => document.removeEventListener('keydown', handler)
   }, [onClose])
 
+  // Empty reps would reach the student as a blank target
+  const cleanReps = reps.trim()
+
   const handleSave = () => {
-    onSave(sets, reps)
+    if (!cleanReps) return
+    onSave(sets, cleanReps)
     onClose()
   }
 
@@ -124,7 +128,7 @@ export default function SetRepEditor({
 
         <div className="sre-footer">
           <button className="sre-btn-cancel" onClick={onClose}>Cancelar</button>
-          <button className="sre-btn-save" onClick={handleSave}>Guardar</button>
+          <button className="sre-btn-save" onClick={handleSave} disabled={!cleanReps}>Guardar</button>
         </div>
       </div>
     </div>
