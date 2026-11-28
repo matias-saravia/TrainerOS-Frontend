@@ -10,7 +10,7 @@ import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import { makeId } from '../../../features/workouts/api/workouts.api'
 import type { Tables } from '../../../lib/supabase'
 import { formatDays, parseDays, WEEK_DAYS } from '../../../utils/days'
-import { isRoutineSummary, routineSummary } from '../../../features/workouts/routineSummary'
+import { isRoutineSummary, planSummary, routineSummary } from '../../../features/workouts/routineSummary'
 import { useMediaQuery } from '../../../hooks/useMediaQuery'
 import { useClient } from '../hooks/useClients'
 import { useAssignRoutine } from '../hooks/useClientRoutines'
@@ -24,30 +24,40 @@ function saveErrorMessage(err: unknown): string {
   return 'No pudimos guardar la rutina. Revisá los ejercicios e intentá de nuevo en unos minutos.'
 }
 
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+const MAX_TITLE = 60
+
 export default function ArmarRutinaPage() {
   const navigate = useNavigate()
   const { id } = useParams()
-  // From the week: a new routine can come with its day, and with the student it is for
+  // A new routine can come with a day to open and the student it is for
   const [params] = useSearchParams()
-  const startDay = id || params.get('dia') == null ? null : Number(params.get('dia'))
+  // ?dia= opens that day of the plan, new or edited (from the week view)
+  const startDay = params.get('dia') == null ? null : Number(params.get('dia'))
+  const validStartDay = startDay != null && Number.isInteger(startDay) && startDay >= 0 && startDay <= 6
   const forClientId = id ? '' : params.get('alumno') ?? ''
   const { data: forClient } = useClient(forClientId)
   const assignRoutine = useAssignRoutine()
   const [isPickerOpen, setIsPickerOpen] = useState(false) // mobile drawer state
   const [pickerTargetBlockId, setPickerTargetBlockId] = useState<string | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
-  const validStartDay = startDay != null && Number.isInteger(startDay) && startDay >= 0 && startDay <= 6
-  const [days, setDays] = useState<number[]>(() => (validStartDay ? [startDay] : []))
-  // A routine made from a day of the week starts named after that day
-  const [routineTitle, setRoutineTitle] = useState(() =>
-    validStartDay ? WEEK_DAYS[startDay].charAt(0).toUpperCase() + WEEK_DAYS[startDay].slice(1) : 'Nueva Rutina',
-  )
+  const [routineTitle, setRoutineTitle] = useState('Nueva rutina')
+  // Routines without days (made before weekly plans): the days they are trained
+  const [legacyDays, setLegacyDays] = useState<number[]>([])
+  // A weekly plan: an optional title for each day, keyed "0" (Monday) to "6"
+  const [titles, setTitles] = useState<Record<string, string>>({})
 
   const saveRoutine = useSaveRoutine()
   const { data: existingRoutine, isLoading: loadingRoutine, error: routineError, refetch } = useRoutine(id ?? '')
+  // New routines are weekly plans; existing ones keep how they were made
+  const isPlan = id ? Boolean(existingRoutine?.por_dias) : true
 
   const {
     blocks,
+    allBlocks,
+    day,
+    setDay,
+    daysWithBlocks,
     addBlock,
     addExerciseToBlock,
     loadBlocks,
@@ -57,7 +67,8 @@ export default function ArmarRutinaPage() {
     moveBlock,
     totalExercises,
     estimatedMinutes,
-  } = useRoutineBuilder(routineTitle)
+    routineExercises,
+  } = useRoutineBuilder(routineTitle, id ? null : validStartDay ? startDay : 0)
 
   // Phone and computer get different layouts; only one builder is mounted
   const isPhone = useMediaQuery('(max-width: 1100px)')
@@ -69,12 +80,16 @@ export default function ArmarRutinaPage() {
     if (!existingRoutine || loadedRoutineId.current === existingRoutine.id) return
     loadedRoutineId.current = existingRoutine.id
     setRoutineTitle(existingRoutine.nombre)
-    setDays(parseDays(existingRoutine.dia))
+    setLegacyDays(parseDays(existingRoutine.dia))
+    setTitles((existingRoutine.dias_titulos as Record<string, string> | null) ?? {})
+    const firstDay = existingRoutine.blocks.find(b => b.dia != null)?.dia
+    setDay(existingRoutine.por_dias ? (validStartDay ? startDay : firstDay ?? 0) : null)
     loadBlocks(
       existingRoutine.blocks.map(block => ({
         id: makeId(),
         label: block.label,
         type: block.type,
+        dia: existingRoutine.por_dias ? block.dia : null,
         exercises: block.routine_block_exercises.flatMap(rbe =>
           rbe.exercises
             ? [{
@@ -90,7 +105,7 @@ export default function ArmarRutinaPage() {
         ),
       }))
     )
-  }, [existingRoutine, loadBlocks])
+  }, [existingRoutine, loadBlocks, setDay, startDay, validStartDay])
 
   const handleAddFromPicker = (exercise: Tables<'exercises'>) => {
     setValidationError(null)
@@ -116,7 +131,14 @@ export default function ArmarRutinaPage() {
     setPickerTargetBlockId(null)
   }
 
+  const changeDay = (next: number) => {
+    setDay(next)
+    setPickerTargetBlockId(null)
+    setValidationError(null)
+  }
+
   const targetLabel = blocks.find(b => b.id === pickerTargetBlockId)?.label
+  const dayName = day != null ? WEEK_DAYS[day] : ''
 
   const handleDropExercise = (exercise: Tables<'exercises'>) => {
     setValidationError(null)
@@ -136,10 +158,18 @@ export default function ArmarRutinaPage() {
       return
     }
 
-    if (totalExercises === 0) {
-      setValidationError('Agregá al menos un ejercicio a la rutina.')
+    if (routineExercises === 0) {
+      setValidationError(isPlan ? 'Agregá ejercicios al menos a un día de la semana.' : 'Agregá al menos un ejercicio a la rutina.')
       return
     }
+
+    // Titles only for days that have exercises
+    const planTitles = Object.fromEntries(
+      daysWithBlocks.flatMap(d => {
+        const text = (titles[String(d)] ?? '').trim()
+        return text ? [[String(d), text]] : []
+      }),
+    )
 
     try {
       const savedId = await saveRoutine.mutateAsync({
@@ -148,11 +178,16 @@ export default function ArmarRutinaPage() {
         // A description the trainer wrote stays; otherwise it summarizes the routine
         descripcion: existingRoutine?.descripcion && !isRoutineSummary(existingRoutine.descripcion)
           ? existingRoutine.descripcion
-          : routineSummary(totalExercises, estimatedMinutes),
-        dia: formatDays(days),
-        blocks: blocks.map(b => ({
+          : isPlan
+            ? planSummary(daysWithBlocks.length, routineExercises)
+            : routineSummary(totalExercises, estimatedMinutes),
+        dia: formatDays(isPlan ? daysWithBlocks : legacyDays),
+        por_dias: isPlan,
+        dias_titulos: isPlan ? planTitles : undefined,
+        blocks: allBlocks.map(b => ({
           label: b.label,
           type: b.type,
+          dia: isPlan ? b.dia ?? null : null,
           exercises: b.exercises.map(e => ({
             exercise_id: e.exercise.id,
             sets: e.sets,
@@ -163,7 +198,7 @@ export default function ArmarRutinaPage() {
           })),
         })),
       })
-      // Made for one student from their week: it is theirs right away
+      // Made for one student: it is theirs right away
       if (forClient) {
         await assignRoutine.mutateAsync({ clientId: forClient.id, routineId: savedId })
         navigate(`/admin/entrenamientos?alumno=${forClient.id}`)
@@ -191,6 +226,28 @@ export default function ArmarRutinaPage() {
       </div>
     )
   }
+
+  const emptyHint = isPlan
+    ? `El ${dayName} no tiene ejercicios. Arrastrá uno acá o tocá + en la lista; si es día de descanso, dejalo vacío.`
+    : undefined
+
+  const builder = (
+    <RoutineBuilder
+      blocks={blocks}
+      onDropExercise={handleDropExercise}
+      onDropExerciseToBlock={handleDropToBlock}
+      onAddToBlock={handleAddToBlock}
+      targetBlockId={pickerTargetBlockId}
+      onRemoveBlock={removeBlock}
+      onMoveBlock={moveBlock}
+      onRemoveExercise={removeExerciseFromBlock}
+      onUpdateSetsReps={updateSetsReps}
+      onFinalize={handleFinalize}
+      totalExercises={totalExercises}
+      estimatedMinutes={estimatedMinutes}
+      emptyHint={emptyHint}
+    />
+  )
 
   return (
     <div className="armar-rutina-page">
@@ -230,43 +287,76 @@ export default function ArmarRutinaPage() {
         </button>
       </header>
 
-      <div className="armar-rutina__days" role="group" aria-label="Días en que se entrena">
-        <span className="armar-rutina__days-label">Se entrena</span>
-        {WEEK_DAYS.map((day, i) => (
-          <button
-            key={day}
-            type="button"
-            className="armar-rutina__day"
-            aria-pressed={days.includes(i)}
-            aria-label={day}
-            onClick={() => setDays(prev => (prev.includes(i) ? prev.filter(d => d !== i) : [...prev, i]))}
-          >
-            {day.charAt(0).toUpperCase()}
-          </button>
-        ))}
-        <span className="armar-rutina__days-text">
-          {days.length > 0 ? formatDays(days) : 'Sin día fijo: tu alumno la elige.'}
-        </span>
-        {forClient && (
-          <span className="armar-rutina__for">
-            Para {forClient.nombre} {forClient.apellido}: se le asigna al guardar
+      {isPlan ? (
+        /* A weekly plan: each day is a tab with its own blocks */
+        <div className="armar-rutina__plan">
+          <div className="armar-rutina__days" role="tablist" aria-label="Días de la semana">
+            <span className="armar-rutina__days-label">Día</span>
+            {WEEK_DAYS.map((name, i) => {
+              const count = allBlocks.filter(b => b.dia === i).reduce((sum, b) => sum + b.exercises.length, 0)
+              return (
+                <button
+                  key={name}
+                  type="button"
+                  role="tab"
+                  className={`armar-rutina__day${count > 0 ? ' armar-rutina__day--filled' : ''}`}
+                  aria-selected={day === i}
+                  aria-label={count > 0 ? `${name}, ${count} ${count === 1 ? 'ejercicio' : 'ejercicios'}` : `${name}, sin ejercicios`}
+                  onClick={() => changeDay(i)}
+                >
+                  {name.charAt(0).toUpperCase()}
+                </button>
+              )
+            })}
+            <span className="armar-rutina__days-text">
+              {daysWithBlocks.length > 0 ? `Se entrena: ${formatDays(daysWithBlocks)}` : 'Elegí un día y sumale ejercicios.'}
+            </span>
+            {forClient && (
+              <span className="armar-rutina__for">
+                Para {forClient.nombre} {forClient.apellido}: se le asigna al guardar
+              </span>
+            )}
+          </div>
+          {day != null && (
+            <div className="armar-rutina__day-head">
+              <span className="armar-rutina__day-name">{capitalize(dayName)}</span>
+              <label className="sr-only" htmlFor="day-title">Título del {dayName} (opcional)</label>
+              <input
+                id="day-title"
+                className="armar-rutina__day-title"
+                value={titles[String(day)] ?? ''}
+                maxLength={MAX_TITLE}
+                placeholder="Título opcional, por ejemplo Pecho y tríceps"
+                onChange={e => setTitles(prev => ({ ...prev, [String(day)]: e.target.value }))}
+              />
+            </div>
+          )}
+        </div>
+      ) : (
+        /* A routine made before weekly plans: one set of blocks and its days */
+        <div className="armar-rutina__days" role="group" aria-label="Días en que se entrena">
+          <span className="armar-rutina__days-label">Se entrena</span>
+          {WEEK_DAYS.map((name, i) => (
+            <button
+              key={name}
+              type="button"
+              className="armar-rutina__day"
+              aria-pressed={legacyDays.includes(i)}
+              aria-label={name}
+              onClick={() => setLegacyDays(prev => (prev.includes(i) ? prev.filter(d => d !== i) : [...prev, i]))}
+            >
+              {name.charAt(0).toUpperCase()}
+            </button>
+          ))}
+          <span className="armar-rutina__days-text">
+            {legacyDays.length > 0 ? formatDays(legacyDays) : 'Sin día fijo: tu alumno la elige.'}
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Validation banner */}
       {validationError && (
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          background: '#fef2f2',
-          borderBottom: '1px solid #fecaca',
-          color: '#991b1b',
-          padding: '10px 24px',
-          fontSize: '13px',
-          fontWeight: 500,
-        }}>
+        <div className="armar-rutina__error" role="alert">
           <AlertCircle size={16} />
           <span>{validationError}</span>
         </div>
@@ -288,22 +378,7 @@ export default function ArmarRutinaPage() {
         </div>
 
         {/* Right panel: Routine Builder canvas */}
-        <div className="armar-rutina__builder-panel">
-          <RoutineBuilder
-            blocks={blocks}
-            onDropExercise={handleDropExercise}
-            onDropExerciseToBlock={handleDropToBlock}
-            onAddToBlock={handleAddToBlock}
-            targetBlockId={pickerTargetBlockId}
-            onRemoveBlock={removeBlock}
-            onMoveBlock={moveBlock}
-            onRemoveExercise={removeExerciseFromBlock}
-            onUpdateSetsReps={updateSetsReps}
-            onFinalize={handleFinalize}
-            totalExercises={totalExercises}
-            estimatedMinutes={estimatedMinutes}
-          />
-        </div>
+        <div className="armar-rutina__builder-panel">{builder}</div>
       </div>
       )}
 
@@ -313,25 +388,12 @@ export default function ArmarRutinaPage() {
         {/* Routine info */}
         <div className="armar-rutina__mobile-meta">
           <span className="armar-rutina__mobile-stats">
+            {isPlan && `${capitalize(dayName)}: `}
             {totalExercises} Ejercicio{totalExercises !== 1 ? 's' : ''} · {estimatedMinutes} min est.
           </span>
         </div>
 
-        {/* Builder blocks */}
-        <RoutineBuilder
-          blocks={blocks}
-          onDropExercise={handleDropExercise}
-          onDropExerciseToBlock={handleDropToBlock}
-          onAddToBlock={handleAddToBlock}
-          targetBlockId={pickerTargetBlockId}
-          onRemoveBlock={removeBlock}
-          onMoveBlock={moveBlock}
-          onRemoveExercise={removeExerciseFromBlock}
-          onUpdateSetsReps={updateSetsReps}
-          onFinalize={handleFinalize}
-          totalExercises={totalExercises}
-          estimatedMinutes={estimatedMinutes}
-        />
+        {builder}
 
         {/* Add Exercise button (mobile) */}
         <div className="armar-rutina__mobile-add">
@@ -343,7 +405,7 @@ export default function ArmarRutinaPage() {
             }}
           >
             <Plus size={18} strokeWidth={2} />
-            Agregar ejercicio
+            {isPlan ? `Agregar ejercicio al ${dayName}` : 'Agregar ejercicio'}
           </button>
         </div>
 
@@ -371,7 +433,7 @@ export default function ArmarRutinaPage() {
           >
             <div className="armar-rutina__sheet-header">
               <span className="armar-rutina__sheet-title">
-                {targetLabel ? `Sumar al bloque ${targetLabel}` : 'Ejercicios'}
+                {targetLabel ? `Sumar al bloque ${targetLabel}` : isPlan ? `Ejercicios del ${dayName}` : 'Ejercicios'}
               </span>
               <button
                 className="armar-rutina__sheet-close"

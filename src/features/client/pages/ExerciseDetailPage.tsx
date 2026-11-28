@@ -71,10 +71,11 @@ export default function ExerciseDetailPage() {
 
   const allDone = exercise ? isFinished || setsCompleted >= exercise.series : false
 
-  const handleBack = () => navigate(basePath)
+  // The plan day of a preview (?dia=) goes along
+  const handleBack = () => navigate(`${basePath}${window.location.search}`)
   const handleNext = () => {
-    if (nextExercise) navigate(`${basePath}/ejercicio/${nextExercise.id}`)
-    else navigate(basePath)
+    if (nextExercise) navigate(`${basePath}/ejercicio/${nextExercise.id}${window.location.search}`)
+    else navigate(`${basePath}${window.location.search}`)
   }
 
   const formatRest = (secs: number) => {

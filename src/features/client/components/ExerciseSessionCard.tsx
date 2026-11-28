@@ -45,7 +45,7 @@ export default function ExerciseSessionCard({
   const isExternal = video.type === 'unsupported' && Boolean(video.rawUrl)
 
   const handleOpenDetail = () => {
-    navigate(`${basePath}/sesion/${sesionId}/ejercicio/${exercise.id}`)
+    navigate(`${basePath}/sesion/${sesionId}/ejercicio/${exercise.id}${window.location.search}`)
   }
 
   const handleTogglePlay = () => {

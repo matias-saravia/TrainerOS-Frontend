@@ -19,6 +19,8 @@ interface RoutineBuilderProps {
   onFinalize: () => void
   totalExercises: number
   estimatedMinutes: number
+  /** Text of the empty canvas, e.g. naming the day of a plan */
+  emptyHint?: string
 }
 
 export default function RoutineBuilder({
@@ -34,6 +36,7 @@ export default function RoutineBuilder({
   onFinalize,
   totalExercises,
   estimatedMinutes,
+  emptyHint = 'Arrastrá un ejercicio acá o tocá + en la lista',
 }: RoutineBuilderProps) {
   // The block an exercise is being dragged over, to show where it lands
   const [overBlockId, setOverBlockId] = useState<string | null>(null)
@@ -103,7 +106,7 @@ export default function RoutineBuilder({
           <div className="routine-builder__drop-hint">
             <div className="routine-builder__drop-hint-inner">
               <span className="routine-builder__drop-hint-text">
-                Arrastrá un ejercicio acá o tocá + en la lista
+                {emptyHint}
               </span>
             </div>
           </div>

@@ -3,14 +3,31 @@ import { Plus } from 'lucide-react'
 import { useClients } from '../hooks/useClients'
 import { useClientRoutines } from '../hooks/useClientRoutines'
 import type { RoutineRow } from '../../workouts/hooks/useRoutines'
-import { routinesByWeekday } from '../../client/studentProgress'
 import { parseDays, WEEK_DAYS } from '../../../utils/days'
 import './WeekPlan.css'
 
+interface DayEntry {
+  routineId: string
+  dia: number
+  text: string
+}
+
+/** What each weekday holds: a plan's day (with its title) or a routine without days. */
+function weekEntries(routines: RoutineRow[]): DayEntry[][] {
+  const week: DayEntry[][] = Array.from({ length: 7 }, () => [])
+  for (const r of routines) {
+    const titles = (r.dias_titulos ?? {}) as Record<string, string>
+    for (const d of parseDays(r.dia)) {
+      const title = r.por_dias ? (titles[String(d)] ?? '').trim() : ''
+      week[d].push({ routineId: r.id, dia: d, text: title ? `${r.nombre} · ${title}` : r.nombre })
+    }
+  }
+  return week
+}
+
 /**
- * The week at a glance: which routine falls on each day, from the days written
- * on each routine. For one student it shows only their routines, and a new
- * routine made from an empty day is assigned to them on save.
+ * The week at a glance, from the days of each routine. A weekly plan shows on
+ * each of its days. For one student it shows only what they have assigned.
  */
 export default function WeekPlan({ routines }: { routines: RoutineRow[] }) {
   const navigate = useNavigate()
@@ -23,14 +40,13 @@ export default function WeekPlan({ routines }: { routines: RoutineRow[] }) {
   const shown: RoutineRow[] = client
     ? assigned.flatMap(a => (a.routines ? [a.routines as RoutineRow] : []))
     : routines
-  const byDay = routinesByWeekday(shown.map(r => ({ nombre: r.id, dia: r.dia })))
-  const byId = new Map(shown.map(r => [r.id, r]))
+  const week = weekEntries(shown)
   const withoutDay = shown.filter(r => parseDays(r.dia).length === 0)
 
-  const newRoutine = (day: number) => {
-    const query = new URLSearchParams({ dia: String(day) })
-    if (client) query.set('alumno', client.id)
-    navigate(`/admin/entrenamientos/rutinas/nueva?${query}`)
+  const open = (entry: DayEntry) => {
+    const routine = shown.find(r => r.id === entry.routineId)
+    // A plan opens on that day's tab
+    navigate(`/admin/entrenamientos/rutinas/${entry.routineId}/editar${routine?.por_dias ? `?dia=${entry.dia}` : ''}`)
   }
 
   return (
@@ -55,32 +71,19 @@ export default function WeekPlan({ routines }: { routines: RoutineRow[] }) {
         <p className="week-plan__note">Cargando la semana de {client.nombre}…</p>
       ) : (
         <ol className="week-plan__days">
-          {WEEK_DAYS.map((day, i) => {
-            const ids = byDay[i]
-            return (
-              <li key={day} className="week-plan__day">
-                <span className="week-plan__name">{day}</span>
-                <div className="week-plan__routines">
-                  {ids.map(id => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="week-plan__routine"
-                      onClick={() => navigate(`/admin/entrenamientos/rutinas/${id}/editar`)}
-                    >
-                      {byId.get(id)?.nombre}
-                    </button>
-                  ))}
-                  {ids.length === 0 && (
-                    <button type="button" className="week-plan__add" onClick={() => newRoutine(i)}>
-                      <Plus size={15} strokeWidth={2} aria-hidden="true" />
-                      Armar rutina para el {day}
-                    </button>
-                  )}
-                </div>
-              </li>
-            )
-          })}
+          {WEEK_DAYS.map((day, i) => (
+            <li key={day} className="week-plan__day">
+              <span className="week-plan__name">{day}</span>
+              <div className="week-plan__routines">
+                {week[i].map(entry => (
+                  <button key={entry.routineId} type="button" className="week-plan__routine" onClick={() => open(entry)}>
+                    {entry.text}
+                  </button>
+                ))}
+                {week[i].length === 0 && <span className="week-plan__rest">Descanso</span>}
+              </div>
+            </li>
+          ))}
         </ol>
       )}
 
@@ -90,9 +93,17 @@ export default function WeekPlan({ routines }: { routines: RoutineRow[] }) {
         </p>
       )}
       {client && !loadingAssigned && shown.length === 0 && (
-        <p className="week-plan__note">
-          {client.nombre} todavía no tiene rutinas. Armá una desde un día y queda asignada a {client.nombre}.
-        </p>
+        <div className="week-plan__note week-plan__empty">
+          <span>{client.nombre} todavía no tiene rutinas.</span>
+          <button
+            type="button"
+            className="week-plan__add"
+            onClick={() => navigate(`/admin/entrenamientos/rutinas/nueva?alumno=${client.id}`)}
+          >
+            <Plus size={15} strokeWidth={2} aria-hidden="true" />
+            Armar una rutina para {client.nombre}
+          </button>
+        </div>
       )}
     </section>
   )
