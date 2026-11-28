@@ -2,6 +2,8 @@
 // what comes next: create a password (first visit), type it (it exists), sign up
 // (an email the trainer did not load and nobody uses), or check the inbox.
 // Step two creates the password on the first visit, or signs the student up.
+// A sign-up stays unconfirmed until the student opens the link we email: an
+// address nobody reads never gets an account that works.
 //
 // Whoever knows the email and the link can create the first password: that is the
 // chosen trade-off, so it is only allowed for accounts that belong to this trainer
@@ -110,7 +112,24 @@ async function accountState(admin: SupabaseClient, email: string) {
   if (!row) return null
   const { data: profile, error: profileError } = await admin.from('profiles').select('role').eq('id', row.user_id).maybeSingle()
   if (profileError) throw profileError
-  return { userId: row.user_id, hasPassword: row.has_password, isTrainer: profile?.role === 'trainer' }
+  const { data: auth, error: authError } = await admin.auth.admin.getUserById(row.user_id)
+  if (authError) throw authError
+  return {
+    userId: row.user_id,
+    hasPassword: row.has_password,
+    isTrainer: profile?.role === 'trainer',
+    confirmed: Boolean(auth.user.email_confirmed_at),
+  }
+}
+
+/** Emails the link that confirms a sign-up; it brings the student back to the trainer's page. */
+async function sendConfirmation(admin: SupabaseClient, appUrl: string, slug: string, email: string) {
+  const { error } = await admin.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${appUrl}/t/${slug}` } })
+  if (error) {
+    console.error('Confirmation email not sent:', error)
+    return false
+  }
+  return true
 }
 
 async function hasPassword(admin: SupabaseClient, email: string) {
@@ -134,10 +153,14 @@ async function checkEmail(admin: SupabaseClient, appUrl: string, slug: string, e
     const account = await accountState(admin, email)
     if (!account) return { status: 'register' }
     if (account.isTrainer) return { status: 'trainer_account' }
+    // Signed up with a password and never opened the link
+    if (!account.confirmed && account.hasPassword) return { status: 'confirm' }
     return account.hasPassword ? { status: 'password' } : sendLink(admin, appUrl, slug, email)
   }
 
-  if (await hasPassword(admin, email)) return { status: 'password' }
+  const account = await accountState(admin, email)
+  if (account && !account.confirmed && account.hasPassword) return { status: 'confirm' }
+  if (account?.hasPassword) return { status: 'password' }
   if (access.kind === 'own') return { status: 'create_password' }
   return sendLink(admin, appUrl, slug, email)
 }
@@ -193,7 +216,7 @@ function readSignup(body: Record<string, unknown>): Signup | null {
 
 // Sign-up from the link: a new student of this trainer, with an account and a
 // password. The client row goes in first, so the new account starts as a student.
-async function register(admin: SupabaseClient, slug: string, email: string, password: string, data: Signup, today: string) {
+async function register(admin: SupabaseClient, appUrl: string, slug: string, email: string, password: string, data: Signup, today: string) {
   const access = await eligibility(admin, slug, email)
   if (access.kind === 'not_found') return { status: 'not_found' }
   // Already on the list, or the email has an account: back to the normal entry
@@ -224,7 +247,7 @@ async function register(admin: SupabaseClient, slug: string, email: string, pass
   const { data: created, error: createError } = await admin.auth.admin.createUser({
     email,
     password,
-    email_confirm: true,
+    email_confirm: false,
     user_metadata: { nombre: data.nombre, apellido: data.apellido },
   })
   if (createError) {
@@ -240,7 +263,17 @@ async function register(admin: SupabaseClient, slug: string, email: string, pass
   const { error: weightError } = await admin.from('body_weights').insert({ client_id: client.id, fecha: today, kg: data.peso })
   if (weightError) console.error('First body weight not saved:', weightError)
 
-  return { status: 'ok' }
+  // The student enters once they open the link; until then, sign-in is refused
+  const sent = await sendConfirmation(admin, appUrl, slug, email)
+  return { status: 'confirm', sent }
+}
+
+async function resendConfirmation(admin: SupabaseClient, appUrl: string, slug: string, email: string) {
+  const access = await eligibility(admin, slug, email)
+  if (access.kind === 'not_found') return { status: 'not_found' }
+  const account = await accountState(admin, email)
+  if (!account || account.confirmed) return { status: 'exists' }
+  return { status: 'confirm', sent: await sendConfirmation(admin, appUrl, slug, email) }
 }
 
 Deno.serve(async req => {
@@ -277,9 +310,9 @@ Deno.serve(async req => {
     return json({ error: 'invalid_body' }, 400)
   }
 
-  if (!['check', 'create_password', 'register'].includes(action)) return json({ error: 'invalid_input' }, 400)
+  if (!['check', 'create_password', 'register', 'resend'].includes(action)) return json({ error: 'invalid_input' }, 400)
   if (action === 'register' && !signup) return json({ error: 'invalid_signup' }, 400)
-  if (action !== 'check' && (password.length < MIN_PASSWORD || new TextEncoder().encode(password).length > MAX_PASSWORD)) {
+  if ((action === 'create_password' || action === 'register') && (password.length < MIN_PASSWORD || new TextEncoder().encode(password).length > MAX_PASSWORD)) {
     return json({ error: 'invalid_password' }, 400)
   }
 
@@ -302,7 +335,10 @@ Deno.serve(async req => {
     if (!withinLimits) return json({ error: 'rate_limited' }, 429)
 
     if (action === 'register') {
-      return json(await register(admin, slug, email, password, signup!, today))
+      return json(await register(admin, appUrl, slug, email, password, signup!, today))
+    }
+    if (action === 'resend') {
+      return json(await resendConfirmation(admin, appUrl, slug, email))
     }
     if (action === 'create_password') {
       const result = await createPassword(admin, slug, email, password)

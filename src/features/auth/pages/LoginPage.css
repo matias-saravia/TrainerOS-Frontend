@@ -112,3 +112,4 @@
 @media (max-width: 420px) {
   .auth-form__row--measures { grid-template-columns: 1fr 1fr; }
 }
+.auth-confirm__back { align-self: center; min-height: 44px; }

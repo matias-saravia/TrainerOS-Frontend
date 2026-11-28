@@ -7,6 +7,7 @@ import {
   claimClientAccess,
   createClientPassword,
   getTrainerPublic,
+  resendClientConfirmation,
   requestClientAccess,
   signInClient,
 } from '../api/auth.api'
@@ -38,7 +39,7 @@ function saveEmail(email: string, remember: boolean) {
   }
 }
 
-type Step = 'email' | 'create_password' | 'password' | 'register' | 'sent'
+type Step = 'email' | 'create_password' | 'password' | 'register' | 'confirm' | 'sent'
 
 export default function TrainerAccessPage() {
   const { slug = '' } = useParams()
@@ -55,6 +56,9 @@ export default function TrainerAccessPage() {
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState<string | null>(null)
   const passwordInput = useRef<HTMLInputElement>(null)
+  // The confirmation email: 'sent' after signing up or resending, 'unsent' if it failed
+  const [mail, setMail] = useState<'sent' | 'unsent' | 'resent' | null>(null)
+  const [resending, setResending] = useState(false)
 
   const cleanEmail = email.trim().toLowerCase()
 
@@ -113,6 +117,9 @@ export default function TrainerAccessPage() {
         setStep('sent')
       } else if (status === 'register') {
         setStep('register')
+      } else if (status === 'confirm') {
+        setMail(null)
+        setStep('confirm')
       } else {
         goToStep(status)
       }
@@ -165,7 +172,14 @@ export default function TrainerAccessPage() {
       saveEmail(cleanEmail, remember)
     } catch (err) {
       console.error('Student sign-in error:', err)
-      const wrongPassword = (err as { code?: string }).code === 'invalid_credentials'
+      const code = (err as { code?: string }).code
+      // Signed up but never opened the link: back to the confirmation step
+      if (code === 'email_not_confirmed') {
+        setMail(null)
+        setStep('confirm')
+        return
+      }
+      const wrongPassword = code === 'invalid_credentials'
       setFormError(
         wrongPassword
           ? 'La contraseña no es correcta. Revisala y probá de nuevo.'
@@ -260,7 +274,64 @@ export default function TrainerAccessPage() {
           backToEmail()
           setFormError('Este correo ya tiene una cuenta. Tocá Continuar para entrar con ella.')
         }}
+        onConfirm={sent => {
+          setMail(sent ? 'sent' : 'unsent')
+          setStep('confirm')
+        }}
       />
+    )
+  } else if (step === 'confirm') {
+    const resend = async () => {
+      setResending(true)
+      setFormError(null)
+      try {
+        const status = await resendClientConfirmation(slug, cleanEmail)
+        if (status === 'sent') setMail('resent')
+        else if (status === 'rate_limited') setFormError(TOO_MANY)
+        else if (status === 'exists') {
+          // Already confirmed (maybe on another device): sign in normally
+          backToEmail()
+          setFormError('Tu correo ya está confirmado. Tocá Continuar para entrar.')
+        } else setFormError('No pudimos mandar el mail. Intentá de nuevo en unos minutos.')
+      } catch (err) {
+        console.error('Resend error:', err)
+        setFormError('No pudimos mandar el mail. Intentá de nuevo en unos minutos.')
+      } finally {
+        setResending(false)
+      }
+    }
+    content = (
+      <>
+        <div className="auth-card__header">
+          <h2 className="auth-card__title">Confirmá tu correo</h2>
+          <p className="auth-card__desc">
+            Te mandamos un mail a <strong>{cleanEmail}</strong>. Abrilo y tocá el link: entrás directo a tus rutinas
+            con {trainerName}. Hasta que lo confirmes, la cuenta no se puede usar.
+          </p>
+        </div>
+
+        {mail === 'unsent' && (
+          <div className="auth-alert auth-alert--error" role="alert">
+            <AlertCircle size={18} className="auth-alert__icon" />
+            <span>Tu cuenta quedó creada, pero no pudimos mandar el mail. Tocá Reenviar el mail.</span>
+          </div>
+        )}
+        {mail === 'resent' && (
+          <div className="auth-alert auth-alert--success" role="status">
+            <CheckCircle2 size={18} className="auth-alert__icon" />
+            <span>Listo, te lo mandamos de nuevo.</span>
+          </div>
+        )}
+        {errorAlert}
+
+        <p className="auth-card__desc">¿No te llegó? Revisá la carpeta de spam o promociones, y esperá un par de minutos.</p>
+        <button type="button" className="auth-submit-btn" onClick={resend} disabled={resending}>
+          {resending ? <span className="auth-btn-spinner" /> : <span>Reenviar el mail</span>}
+        </button>
+        <button type="button" className="auth-text-btn auth-confirm__back" onClick={backToEmail}>
+          Usar otro correo
+        </button>
+      </>
     )
   } else if (step === 'create_password' || step === 'password') {
     const creating = step === 'create_password'

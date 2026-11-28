@@ -139,17 +139,40 @@ export default function ClientDashboard() {
     sessions.find(s => sameWorkout(s, w) && s.status === 'in-progress' && s.fecha === todayKey)
   const lastDoneFor = (w: Workout) => sessions.find(s => sameWorkout(s, w) && s.status === 'completed')
 
-  // What to train now: the one left halfway, then today's, then the one done longest ago
+  // Monday of this week: a plan day counts as done if it was trained any day this week
+  const monday = new Date(today)
+  monday.setDate(today.getDate() - todayIndex)
+  const mondayKey = dayKey(monday)
+  const doneThisWeek = (w: Workout) =>
+    sessions.some(s => sameWorkout(s, w) && hasProgress(s) && s.fecha >= mondayKey)
+
+  // What to train now. The day of the week decides: the workout left halfway, else
+  // today's; on a day off, the next day that has one, offered to do ahead of time.
+  // Routines without days fall back to the one done longest ago.
+  const todayName = WEEK_DAYS[todayIndex]
   const openWorkout = workouts.find(w => openSessionFor(w))
-  const todaysWorkout = workouts.find(w => w.days.includes(todayIndex))
-  // With nothing for today: the next day of the week that has a workout
-  const daysUntil = (w: Workout) => Math.min(...w.days.map(d => (d - todayIndex + 7) % 7 || 7))
+  const todaysWorkout = workouts.find(w => w.days.includes(todayIndex) && !doneThisWeek(w))
+    ?? workouts.find(w => w.days.includes(todayIndex))
+  // Days from today to a weekday, counting the same weekday as next week
+  const daysTo = (d: number) => (d - todayIndex + 7) % 7 || 7
+  const daysUntil = (w: Workout) => Math.min(...w.days.map(daysTo))
   const nextWorkout = [...workouts].filter(w => w.days.length > 0).sort((a, b) => daysUntil(a) - daysUntil(b))[0]
   const oldestWorkout = [...workouts].sort(
     (a, b) => (lastDoneFor(a)?.fecha ?? '').localeCompare(lastDoneFor(b)?.fecha ?? '')
   )[0]
+  const restDay = !openWorkout && !todaysWorkout && Boolean(nextWorkout)
+  const trainedToday = sessions.some(s => s.fecha === todayKey && hasProgress(s))
   const featured = openWorkout ?? todaysWorkout ?? nextWorkout ?? oldestWorkout
-  const featuredTitle = openWorkout ? 'Para seguir' : todaysWorkout ? 'Hoy' : 'Tu próximo entrenamiento'
+  const nextDayName = nextWorkout ? WEEK_DAYS[[...nextWorkout.days].sort((a, b) => daysTo(a) - daysTo(b))[0]] : ''
+  // Today's suggestion is only a suggestion: any other workout can be done instead
+  const otherWorkouts = workouts.filter(w => w.key !== featured?.key)
+  const featuredTitle = openWorkout
+    ? 'Para seguir'
+    : todaysWorkout
+      ? `Hoy, ${todayName}`
+      : restDay
+        ? `Hoy, ${todayName}, ${trainedToday ? 'ya entrenaste' : 'descansás'}`
+        : 'Tu próximo entrenamiento'
   const featuredOpen = featured ? openSessionFor(featured) : undefined
   const featuredLast = featured ? lastDoneFor(featured) : undefined
   const featuredDoneToday = featuredLast?.fecha === todayKey && !featuredOpen
@@ -160,8 +183,6 @@ export default function ClientDashboard() {
   const streak = weekStreak(sessions.filter(hasProgress).map(s => s.fecha), today)
 
   // Monday to Sunday of this week
-  const monday = new Date(today)
-  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7))
   const week = WEEK_LETTERS.map((letter, i) => {
     const date = new Date(monday)
     date.setDate(monday.getDate() + i)
@@ -175,6 +196,12 @@ export default function ClientDashboard() {
       isFuture: key > todayKey,
       planned: plan[i],
       name: WEEK_DAYS[i],
+      // A plan day is done when trained this week, on whatever date; a routine
+      // without days, when trained on that date
+      inCourse: workouts.filter(w => w.days.includes(i)).some(w => Boolean(openSessionFor(w))),
+      planDone: workouts
+        .filter(w => w.days.includes(i))
+        .some(w => (w.dia != null ? doneThisWeek(w) : sessions.some(s => sameWorkout(s, w) && hasProgress(s) && s.fecha === key))),
     }
   })
   const plannedDays = week.filter(d => d.planned.length > 0)
@@ -249,6 +276,7 @@ export default function ClientDashboard() {
         <section className="cd-today" aria-labelledby="cd-today-title">
           <h2 id="cd-today-title" className="cd-section-title">{featuredTitle}</h2>
           <div className="cd-today__sheet">
+            {restDay && <p className="cd-today__rest">El {nextDayName} te toca:</p>}
             {featured.dia != null && <p className="cd-today__plan">{featured.routineName}</p>}
             <h3 className="cd-today__name">{featured.title}</h3>
             <p className="cd-today__facts">
@@ -272,14 +300,34 @@ export default function ClientDashboard() {
             </p>
             <button
               type="button"
-              className={`cd-today__btn${featuredDoneToday ? ' cd-today__btn--quiet' : ''}`}
+              className={`cd-today__btn${featuredDoneToday || restDay ? ' cd-today__btn--quiet' : ''}`}
               onClick={() => handleStart(featured)}
               disabled={startSession.isPending}
               aria-label={`${featuredOpen ? 'Seguir' : 'Empezar'} ${featured.title}`}
             >
-              {featuredOpen ? 'Seguir donde dejé' : featuredDoneToday ? 'Entrenarla de nuevo' : 'Empezar'}
+              {featuredOpen ? 'Seguir donde dejé' : featuredDoneToday ? 'Entrenarla de nuevo' : restDay ? 'Adelantarla hoy' : 'Empezar'}
               <ChevronRight size={22} strokeWidth={2.25} />
             </button>
+            {otherWorkouts.length > 0 && !featuredOpen && (
+              <div className="cd-today__other">
+                <p className="cd-today__other-label">¿Hoy hacés otro día?</p>
+                <div className="cd-today__other-list">
+                  {otherWorkouts.map(w => (
+                    <button
+                      key={w.key}
+                      type="button"
+                      className="cd-today__other-btn"
+                      onClick={() => handleStart(w)}
+                      disabled={startSession.isPending}
+                      aria-label={`Entrenar ${w.title}${doneThisWeek(w) ? ', ya hecho esta semana' : ''}`}
+                    >
+                      {doneThisWeek(w) && <Check size={14} strokeWidth={3} aria-hidden="true" />}
+                      {w.dia != null ? WEEK_DAYS[w.dia].charAt(0).toUpperCase() + WEEK_DAYS[w.dia].slice(1) : w.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -315,7 +363,7 @@ export default function ClientDashboard() {
                 <span className="cd-plan__day">{d.isToday ? 'Hoy' : d.name}</span>
                 <span className="cd-plan__routine">{d.planned.join(' + ')}</span>
                 <span className="cd-plan__state">
-                  {d.trained ? (
+                  {d.inCourse ? 'En curso' : d.planDone ? (
                     <>
                       <Check size={15} strokeWidth={3} aria-hidden="true" /> Hecho
                     </>
@@ -326,25 +374,6 @@ export default function ClientDashboard() {
           </ul>
         )}
 
-        <div className="cd-program" aria-label={`Semana ${dbClient.semana_actual} de ${dbClient.total_semanas}`}>
-          <p className="cd-program__label">
-            Programa: semana <strong>{dbClient.semana_actual}</strong> de {dbClient.total_semanas}
-          </p>
-          <div className="cd-program__ticks" aria-hidden="true">
-            {Array.from({ length: dbClient.total_semanas }, (_, i) => (
-              <span
-                key={i}
-                className={`cd-program__tick${
-                  i + 1 < dbClient.semana_actual
-                    ? ' cd-program__tick--done'
-                    : i + 1 === dbClient.semana_actual
-                      ? ' cd-program__tick--now'
-                      : ''
-                }`}
-              />
-            ))}
-          </div>
-        </div>
       </section>
 
       <section className="cd-routines" aria-labelledby="cd-routines-title">

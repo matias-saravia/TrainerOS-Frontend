@@ -15,12 +15,14 @@ import {
  * Sign-up of a student the trainer did not load: their data, their measures and
  * a password, in one screen. On 'exists' the page goes back to the normal entry.
  */
-export default function StudentSignupForm({ slug, email, trainerName, onBack, onExists }: {
+export default function StudentSignupForm({ slug, email, trainerName, onBack, onExists, onConfirm }: {
   slug: string
   email: string
   trainerName: string
   onBack: () => void
   onExists: () => void
+  /** Signed up: the student has to open the link we emailed. `sent` is false if it did not go out. */
+  onConfirm: (sent: boolean) => void
 }) {
   const [fields, setFields] = useState<SignupFields>(EMPTY_SIGNUP)
   const [errors, setErrors] = useState<SignupErrors>({})
@@ -58,7 +60,8 @@ export default function StudentSignupForm({ slug, email, trainerName, onBack, on
     setFormError(null)
     try {
       const status = await registerClient(slug, email, fields.password, datos, remember)
-      if (status === 'exists') onExists()
+      if (status === 'confirm' || status === 'confirm_unsent') onConfirm(status === 'confirm')
+      else if (status === 'exists') onExists()
       else if (status === 'rate_limited') setFormError('Hiciste demasiados intentos. Esperá 15 minutos y volvé a probar.')
       else if (status === 'not_found') setFormError('Este link ya no está activo. Pedile a tu entrenador el link correcto.')
     } catch (err) {
@@ -182,7 +185,7 @@ export default function StudentSignupForm({ slug, email, trainerName, onBack, on
             <span className="auth-btn-spinner" />
           ) : (
             <>
-              <span>Crear cuenta y entrar</span>
+              <span>Crear mi cuenta</span>
               <ArrowRight size={16} />
             </>
           )}

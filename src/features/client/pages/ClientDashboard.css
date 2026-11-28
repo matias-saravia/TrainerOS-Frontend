@@ -104,3 +104,11 @@
 .cd-routine--plan-start { flex-wrap: wrap; row-gap: 8px; padding-top: 18px; }
 .cd-routine__plan { flex-basis: 100%; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-navy-2); }
 .cd-today__plan { margin-bottom: 4px; font-size: 14px; font-weight: 700; color: var(--color-dusty-blue); }
+.cd-today__rest { margin-bottom: 6px; font-size: 15px; font-weight: 700; color: var(--color-midnight-blue); }
+/* Any other day of the plan, a tap away: today is a suggestion, not a rule */
+.cd-today__other { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--color-rule); }
+.cd-today__other-label { font-size: 14px; font-weight: 600; color: var(--color-on-surface-var); }
+.cd-today__other-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cd-today__other-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 14px; border: 1px solid var(--color-midnight-blue); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-midnight-blue); font-size: 15px; font-weight: 700; cursor: pointer; }
+.cd-today__other-btn:hover:not(:disabled) { background: var(--color-surface-low); }
+.cd-today__other-btn:disabled { opacity: 0.6; cursor: wait; }
