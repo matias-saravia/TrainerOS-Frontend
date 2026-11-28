@@ -1,9 +1,5 @@
 /* The week: one row per day, with its routines or a way to make one */
 .week-plan { margin: 0 var(--gutter) 16px; }
-.week-plan__head { flex-wrap: wrap; gap: 8px 16px; }
-.week-plan__who { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--color-dusty-blue); }
-.week-plan__who select { min-height: 40px; max-width: 260px; padding: 0 10px; border: 1px solid var(--color-ivory); border-radius: var(--radius-sm); background: var(--color-surface); font: inherit; font-size: 15px; font-weight: 600; color: var(--color-midnight-blue); }
-.week-plan__who select:focus { outline: 2px solid var(--color-midnight-blue); outline-offset: -1px; }
 
 .week-plan__days { list-style: none; }
 .week-plan__day { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 56px; padding: 8px 20px; border-bottom: 1px solid var(--color-rule); }
