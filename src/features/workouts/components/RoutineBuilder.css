@@ -97,8 +97,7 @@
   cursor: default;
 }
 
-.routine-builder__block-drop:hover,
-.routine-builder__block-drop[data-over='true'] {
+.routine-builder__block-wrap[data-over='true'] .routine-builder__block-drop {
   border-color: var(--color-dusty-blue);
   color: var(--color-dusty-blue);
   background: rgba(75, 96, 118, 0.04);
@@ -147,3 +146,7 @@
 
 /* ─── Hoja de series ─────────────────────────────────────── */
 .routine-builder__drop-hint-text { font-size: 15px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--color-dusty-blue); }
+
+/* The block that receives the exercise: dragged over, or chosen with "+ Ejercicio" */
+.routine-builder__block-wrap[data-over='true'] .block-card { outline: 2px solid var(--color-midnight-blue); outline-offset: 2px; }
+.routine-builder__block-wrap[data-over='true'] .routine-builder__block-drop { font-size: 13px; font-weight: 600; }

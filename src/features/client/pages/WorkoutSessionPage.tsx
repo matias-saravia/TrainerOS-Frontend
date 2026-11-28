@@ -52,9 +52,10 @@ export default function WorkoutSessionPage() {
       { id, kg },
       {
         onSuccess: () => {
-          // No rest after the last set of the whole session
+          // Rest only between sets of the same exercise: after its last set the
+          // student moves on when ready, with no countdown
           const isLastSet = exercise && exercise.setsCompletados + 1 >= exercise.series
-          if (exercise && !(isLastSet && pendingCount <= 1)) restTimer.start(exercise.descanso)
+          if (exercise && !isLastSet) restTimer.start(exercise.descanso)
         },
       },
     )

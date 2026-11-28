@@ -292,3 +292,13 @@
   .armar-rutina__days-label { flex-basis: 100%; }
   .armar-rutina__days-text { flex-basis: 100%; margin-left: 0; }
 }
+
+/* Adding to a block: the list says where the next exercise goes */
+.armar-rutina__target { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 16px 0; padding: 10px 12px; border-radius: var(--radius-md); background: var(--color-marker); color: var(--color-deep-navy); font-size: 14px; font-weight: 700; }
+.armar-rutina__target button { flex: none; min-height: 36px; padding: 0 8px; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* A routine made for one student from their week */
+.armar-rutina__for { margin-left: auto; padding: 4px 10px; border-radius: var(--radius-sm); background: var(--color-marker); color: var(--color-deep-navy); font-size: 13px; font-weight: 700; }
+@media (max-width: 1100px) {
+  .armar-rutina__for { margin-left: 0; }
+}

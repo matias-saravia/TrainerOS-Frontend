@@ -15,6 +15,7 @@ import ErrorState from '../../../components/ErrorState'
 import { dayKey, fromKey, plainText } from '../../../utils/dates'
 import { WEEK_DAYS } from '../../../utils/days'
 import { routinesByWeekday, weekStreak } from '../studentProgress'
+import { isRoutineSummary } from '../../workouts/routineSummary'
 import './ClientDashboard.css'
 
 function describeDay(key: string): string {
@@ -251,7 +252,10 @@ export default function ClientDashboard() {
                 .filter(Boolean)
                 .join('. ')}
             </p>
-            {featured.routines.descripcion && <p className="cd-today__desc">{featured.routines.descripcion}</p>}
+            {/* The automatic summary repeats the line above; only the trainer's own words show */}
+            {featured.routines.descripcion && !isRoutineSummary(featured.routines.descripcion) && (
+              <p className="cd-today__desc">{featured.routines.descripcion}</p>
+            )}
             <p className="cd-today__last">
               {featuredOpen
                 ? `Llevás ${exercisesDone(featuredOpen)} de ${featuredOpen.session_exercises.length} ejercicios de hoy.`

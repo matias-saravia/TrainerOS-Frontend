@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Plus, X, AlertCircle } from 'lucide-react'
 import { useRoutineBuilder } from '../../../features/workouts/hooks/useRoutineBuilder'
 import { useRoutine, useSaveRoutine } from '../../../features/workouts/hooks/useRoutines'
@@ -10,16 +10,38 @@ import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import { makeId } from '../../../features/workouts/api/workouts.api'
 import type { Tables } from '../../../lib/supabase'
 import { formatDays, parseDays, WEEK_DAYS } from '../../../utils/days'
+import { isRoutineSummary, routineSummary } from '../../../features/workouts/routineSummary'
+import { useMediaQuery } from '../../../hooks/useMediaQuery'
+import { useClient } from '../hooks/useClients'
+import { useAssignRoutine } from '../hooks/useClientRoutines'
 import './ArmarRutinaPage.css'
+
+/** What went wrong when saving, in words the trainer can act on. */
+function saveErrorMessage(err: unknown): string {
+  const code = (err as { code?: string })?.code
+  if (code === '42501') return 'No tenés permiso para editar esta rutina. Volvé a la lista y abrila de nuevo.'
+  if (err instanceof TypeError) return 'No pudimos conectarnos. Revisá tu conexión e intentá de nuevo.'
+  return 'No pudimos guardar la rutina. Revisá los ejercicios e intentá de nuevo en unos minutos.'
+}
 
 export default function ArmarRutinaPage() {
   const navigate = useNavigate()
   const { id } = useParams()
-  const [routineTitle, setRoutineTitle] = useState('Nueva Rutina')
+  // From the week: a new routine can come with its day, and with the student it is for
+  const [params] = useSearchParams()
+  const startDay = id || params.get('dia') == null ? null : Number(params.get('dia'))
+  const forClientId = id ? '' : params.get('alumno') ?? ''
+  const { data: forClient } = useClient(forClientId)
+  const assignRoutine = useAssignRoutine()
   const [isPickerOpen, setIsPickerOpen] = useState(false) // mobile drawer state
   const [pickerTargetBlockId, setPickerTargetBlockId] = useState<string | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
-  const [days, setDays] = useState<number[]>([])
+  const validStartDay = startDay != null && Number.isInteger(startDay) && startDay >= 0 && startDay <= 6
+  const [days, setDays] = useState<number[]>(() => (validStartDay ? [startDay] : []))
+  // A routine made from a day of the week starts named after that day
+  const [routineTitle, setRoutineTitle] = useState(() =>
+    validStartDay ? WEEK_DAYS[startDay].charAt(0).toUpperCase() + WEEK_DAYS[startDay].slice(1) : 'Nueva Rutina',
+  )
 
   const saveRoutine = useSaveRoutine()
   const { data: existingRoutine, isLoading: loadingRoutine, error: routineError, refetch } = useRoutine(id ?? '')
@@ -32,14 +54,20 @@ export default function ArmarRutinaPage() {
     removeBlock,
     removeExerciseFromBlock,
     updateSetsReps,
+    moveBlock,
     totalExercises,
     estimatedMinutes,
   } = useRoutineBuilder(routineTitle)
 
-  // Pre-fill the canvas when editing an existing routine
+  // Phone and computer get different layouts; only one builder is mounted
+  const isPhone = useMediaQuery('(max-width: 1100px)')
+
+  // Pre-fill the canvas when editing an existing routine. Only once per routine:
+  // a later refetch must not wipe what the trainer changed and has not saved.
+  const loadedRoutineId = useRef<string | null>(null)
   useEffect(() => {
-    if (!existingRoutine) return
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (!existingRoutine || loadedRoutineId.current === existingRoutine.id) return
+    loadedRoutineId.current = existingRoutine.id
     setRoutineTitle(existingRoutine.nombre)
     setDays(parseDays(existingRoutine.dia))
     loadBlocks(
@@ -75,6 +103,21 @@ export default function ArmarRutinaPage() {
     setPickerTargetBlockId(null)
   }
 
+  // "+ Ejercicio" on a block: the next exercise picked goes into that block. On a
+  // phone the list is a sheet, so it opens; on a computer the list is already there.
+  const handleAddToBlock = (blockId: string) => {
+    setValidationError(null)
+    setPickerTargetBlockId(current => (current === blockId ? null : blockId))
+    if (isPhone) setIsPickerOpen(true)
+  }
+
+  const closePicker = () => {
+    setIsPickerOpen(false)
+    setPickerTargetBlockId(null)
+  }
+
+  const targetLabel = blocks.find(b => b.id === pickerTargetBlockId)?.label
+
   const handleDropExercise = (exercise: Tables<'exercises'>) => {
     setValidationError(null)
     addBlock(exercise)
@@ -99,10 +142,13 @@ export default function ArmarRutinaPage() {
     }
 
     try {
-      await saveRoutine.mutateAsync({
+      const savedId = await saveRoutine.mutateAsync({
         id,
         nombre: routineTitle.trim(),
-        descripcion: `${totalExercises} ejercicios · ${estimatedMinutes} min est.`,
+        // A description the trainer wrote stays; otherwise it summarizes the routine
+        descripcion: existingRoutine?.descripcion && !isRoutineSummary(existingRoutine.descripcion)
+          ? existingRoutine.descripcion
+          : routineSummary(totalExercises, estimatedMinutes),
         dia: formatDays(days),
         blocks: blocks.map(b => ({
           label: b.label,
@@ -117,11 +163,16 @@ export default function ArmarRutinaPage() {
           })),
         })),
       })
+      // Made for one student from their week: it is theirs right away
+      if (forClient) {
+        await assignRoutine.mutateAsync({ clientId: forClient.id, routineId: savedId })
+        navigate(`/admin/entrenamientos?alumno=${forClient.id}`)
+        return
+      }
       navigate('/admin/entrenamientos')
     } catch (err: unknown) {
       console.error('Error saving routine:', err)
-      const message = (err as { message?: string })?.message
-      setValidationError(message || 'Error al guardar la rutina en la base de datos.')
+      setValidationError(saveErrorMessage(err))
     }
   }
 
@@ -196,6 +247,11 @@ export default function ArmarRutinaPage() {
         <span className="armar-rutina__days-text">
           {days.length > 0 ? formatDays(days) : 'Sin día fijo: tu alumno la elige.'}
         </span>
+        {forClient && (
+          <span className="armar-rutina__for">
+            Para {forClient.nombre} {forClient.apellido}: se le asigna al guardar
+          </span>
+        )}
       </div>
 
       {/* Validation banner */}
@@ -217,10 +273,17 @@ export default function ArmarRutinaPage() {
       )}
 
       {/* ── Desktop Layout: split panel ── */}
+      {!isPhone && (
       <div className="armar-rutina__body">
 
         {/* Left panel: Exercise Picker */}
         <div className="armar-rutina__picker-panel">
+          {targetLabel && (
+            <div className="armar-rutina__target" role="status">
+              <span>Elegí un ejercicio para sumar al bloque {targetLabel}.</span>
+              <button type="button" onClick={() => setPickerTargetBlockId(null)}>Cancelar</button>
+            </div>
+          )}
           <ExercisePicker onAdd={handleAddFromPicker} />
         </div>
 
@@ -230,7 +293,10 @@ export default function ArmarRutinaPage() {
             blocks={blocks}
             onDropExercise={handleDropExercise}
             onDropExerciseToBlock={handleDropToBlock}
+            onAddToBlock={handleAddToBlock}
+            targetBlockId={pickerTargetBlockId}
             onRemoveBlock={removeBlock}
+            onMoveBlock={moveBlock}
             onRemoveExercise={removeExerciseFromBlock}
             onUpdateSetsReps={updateSetsReps}
             onFinalize={handleFinalize}
@@ -239,8 +305,10 @@ export default function ArmarRutinaPage() {
           />
         </div>
       </div>
+      )}
 
       {/* ── Mobile: Routine list view ── */}
+      {isPhone && (
       <div className="armar-rutina__mobile-body">
         {/* Routine info */}
         <div className="armar-rutina__mobile-meta">
@@ -254,7 +322,10 @@ export default function ArmarRutinaPage() {
           blocks={blocks}
           onDropExercise={handleDropExercise}
           onDropExerciseToBlock={handleDropToBlock}
+          onAddToBlock={handleAddToBlock}
+          targetBlockId={pickerTargetBlockId}
           onRemoveBlock={removeBlock}
+          onMoveBlock={moveBlock}
           onRemoveExercise={removeExerciseFromBlock}
           onUpdateSetsReps={updateSetsReps}
           onFinalize={handleFinalize}
@@ -289,19 +360,22 @@ export default function ArmarRutinaPage() {
           <Plus size={24} strokeWidth={2} />
         </button>
       </div>
+      )}
 
       {/* ── Mobile: Exercise Picker Bottom Sheet ── */}
       {isPickerOpen && (
-        <div className="armar-rutina__sheet-overlay" onClick={() => setIsPickerOpen(false)}>
+        <div className="armar-rutina__sheet-overlay" onClick={closePicker}>
           <div
             className="armar-rutina__sheet"
             onClick={e => e.stopPropagation()}
           >
             <div className="armar-rutina__sheet-header">
-              <span className="armar-rutina__sheet-title">Ejercicios</span>
+              <span className="armar-rutina__sheet-title">
+                {targetLabel ? `Sumar al bloque ${targetLabel}` : 'Ejercicios'}
+              </span>
               <button
                 className="armar-rutina__sheet-close"
-                onClick={() => setIsPickerOpen(false)}
+                onClick={closePicker}
                 aria-label="Cerrar"
               >
                 <X size={18} strokeWidth={1.5} />
