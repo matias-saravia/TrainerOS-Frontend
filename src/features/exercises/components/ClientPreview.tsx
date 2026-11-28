@@ -59,7 +59,8 @@ export default function ClientPreview({ exercise }: ClientPreviewProps) {
           )}
         </div>
 
-        {/* Video / Placeholder */}
+        {/* Video, only when the exercise has one */}
+        {hasVideo && (
         <div className="client-preview__media">
           {embedUrl && !videoError ? (
             <iframe
@@ -74,22 +75,9 @@ export default function ClientPreview({ exercise }: ClientPreviewProps) {
             <div className="client-preview__media-placeholder">
               <div className="client-preview__play-btn">▶</div>
             </div>
-          ) : (
-            <div className="client-preview__media-placeholder client-preview__media-placeholder--empty">
-              <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" opacity="0.4">
-                <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/>
-                <line x1="7" y1="2" x2="7" y2="22"/>
-                <line x1="17" y1="2" x2="17" y2="22"/>
-                <line x1="2" y1="12" x2="22" y2="12"/>
-                <line x1="2" y1="7" x2="7" y2="7"/>
-                <line x1="2" y1="17" x2="7" y2="17"/>
-                <line x1="17" y1="17" x2="22" y2="17"/>
-                <line x1="17" y1="7" x2="22" y2="7"/>
-              </svg>
-              <span>Sin video</span>
-            </div>
-          )}
+          ) : null}
         </div>
+        )}
 
         {/* Instructions */}
         {(exercise.instrucciones?.length ?? 0) > 0 && (
