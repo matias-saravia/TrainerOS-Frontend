@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isRoutineSummary, routineSummary } from './routineSummary'
+import { isRoutineSummary, planSummary, routineSummary } from './routineSummary'
 
 describe('routineSummary', () => {
   it('writes the count in singular or plural', () => {
@@ -12,5 +12,11 @@ describe('routineSummary', () => {
     expect(isRoutineSummary('1 ejercicio · 6 min est.')).toBe(true)
     expect(isRoutineSummary('Pecho, hombros y tríceps')).toBe(false)
     expect(isRoutineSummary(null)).toBe(false)
+  })
+
+  it('summarizes a weekly plan, and tells it apart too', () => {
+    expect(planSummary(1, 4)).toBe('1 día · 4 ejercicios')
+    expect(planSummary(3, 14)).toBe('3 días · 14 ejercicios')
+    expect(isRoutineSummary('3 días · 14 ejercicios')).toBe(true)
   })
 })

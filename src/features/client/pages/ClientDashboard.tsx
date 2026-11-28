@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { Check, ChevronRight, MessageSquare, X } from 'lucide-react'
 import {
-  countRoutineExercises,
   useClientAssignedRoutines,
   useMyClient,
   useRecentSessions,
@@ -12,9 +11,10 @@ import {
 import { useStudentArea } from '../hooks/useStudentArea'
 import { useAuth } from '../../auth'
 import ErrorState from '../../../components/ErrorState'
-import { dayKey, fromKey, plainText } from '../../../utils/dates'
+import { dayKey, fromKey } from '../../../utils/dates'
 import { WEEK_DAYS } from '../../../utils/days'
-import { routinesByWeekday, weekStreak } from '../studentProgress'
+import { weekStreak } from '../studentProgress'
+import { toWorkouts, weekdayIndex, workoutsByWeekday, type AssignedRoutine, type Workout } from '../workouts'
 import { isRoutineSummary } from '../../workouts/routineSummary'
 import './ClientDashboard.css'
 
@@ -65,13 +65,14 @@ export default function ClientDashboard() {
   const isLoading = loadingClient || loadingRoutines
   const finishedName = (location.state as { finished?: string } | null)?.finished
 
-  const handleStart = async (routineId: string) => {
+  // A workout is a routine without days, or one day of a weekly plan
+  const handleStart = async (workout: Workout) => {
     if (isPreview) {
-      navigate(`${basePath}/sesion/${routineId}`)
+      navigate(`${basePath}/sesion/${workout.routineId}${workout.dia != null ? `?dia=${workout.dia}` : ''}`)
       return
     }
     try {
-      const sessionId = await startSession.mutateAsync(routineId)
+      const sessionId = await startSession.mutateAsync({ routineId: workout.routineId, dia: workout.dia })
       navigate(`${basePath}/sesion/${sessionId}`)
     } catch (err) {
       console.error('Error starting session:', err)
@@ -127,30 +128,35 @@ export default function ClientDashboard() {
 
   const today = new Date()
   const todayKey = dayKey(today)
-  const todayName = plainText(today.toLocaleDateString('es-AR', { weekday: 'long' }))
+  const todayIndex = weekdayIndex(today)
 
-  const routines = assignedRoutines.filter(ar => ar.routines)
-  // Only today's open session is resumed: starting the routine closes an older one
-  const openSessionFor = (routineId: string) =>
-    sessions.find(s => s.routine_id === routineId && s.status === 'in-progress' && s.fecha === todayKey)
-  const lastDoneFor = (routineId: string) =>
-    sessions.find(s => s.routine_id === routineId && s.status === 'completed')
+  const workouts = toWorkouts(
+    assignedRoutines.flatMap(ar => (ar.routines ? [ar.routines as unknown as AssignedRoutine] : [])),
+  )
+  const sameWorkout = (s: RecentSessionRow, w: Workout) => s.routine_id === w.routineId && (s.dia ?? null) === w.dia
+  // Only today's open session is resumed: starting the workout closes an older one
+  const openSessionFor = (w: Workout) =>
+    sessions.find(s => sameWorkout(s, w) && s.status === 'in-progress' && s.fecha === todayKey)
+  const lastDoneFor = (w: Workout) => sessions.find(s => sameWorkout(s, w) && s.status === 'completed')
 
   // What to train now: the one left halfway, then today's, then the one done longest ago
-  const openRoutine = routines.find(ar => openSessionFor(ar.routine_id))
-  const todaysRoutine = routines.find(ar => plainText(ar.routines?.dia ?? '').includes(todayName))
-  const oldestRoutine = [...routines].sort(
-    (a, b) => (lastDoneFor(a.routine_id)?.fecha ?? '').localeCompare(lastDoneFor(b.routine_id)?.fecha ?? '')
+  const openWorkout = workouts.find(w => openSessionFor(w))
+  const todaysWorkout = workouts.find(w => w.days.includes(todayIndex))
+  // With nothing for today: the next day of the week that has a workout
+  const daysUntil = (w: Workout) => Math.min(...w.days.map(d => (d - todayIndex + 7) % 7 || 7))
+  const nextWorkout = [...workouts].filter(w => w.days.length > 0).sort((a, b) => daysUntil(a) - daysUntil(b))[0]
+  const oldestWorkout = [...workouts].sort(
+    (a, b) => (lastDoneFor(a)?.fecha ?? '').localeCompare(lastDoneFor(b)?.fecha ?? '')
   )[0]
-  const featured = openRoutine ?? todaysRoutine ?? oldestRoutine
-  const featuredTitle = openRoutine ? 'Para seguir' : todaysRoutine ? 'Hoy' : 'Tu próxima rutina'
-  const featuredOpen = featured ? openSessionFor(featured.routine_id) : undefined
-  const featuredLast = featured ? lastDoneFor(featured.routine_id) : undefined
+  const featured = openWorkout ?? todaysWorkout ?? nextWorkout ?? oldestWorkout
+  const featuredTitle = openWorkout ? 'Para seguir' : todaysWorkout ? 'Hoy' : 'Tu próximo entrenamiento'
+  const featuredOpen = featured ? openSessionFor(featured) : undefined
+  const featuredLast = featured ? lastDoneFor(featured) : undefined
   const featuredDoneToday = featuredLast?.fecha === todayKey && !featuredOpen
-  const featuredCount = featured?.routines ? countRoutineExercises(featured.routines) : 0
+  const featuredCount = featured?.exercises ?? 0
 
   // What each weekday holds, from the days written on each routine
-  const plan = routinesByWeekday(routines.map(ar => ({ nombre: ar.routines!.nombre, dia: ar.routines!.dia })))
+  const plan = workoutsByWeekday(workouts)
   const streak = weekStreak(sessions.filter(hasProgress).map(s => s.fecha), today)
 
   // Monday to Sunday of this week
@@ -239,22 +245,23 @@ export default function ClientDashboard() {
         </p>
       )}
 
-      {featured?.routines && (
+      {featured && (
         <section className="cd-today" aria-labelledby="cd-today-title">
           <h2 id="cd-today-title" className="cd-section-title">{featuredTitle}</h2>
           <div className="cd-today__sheet">
-            <h3 className="cd-today__name">{featured.routines.nombre}</h3>
+            {featured.dia != null && <p className="cd-today__plan">{featured.routineName}</p>}
+            <h3 className="cd-today__name">{featured.title}</h3>
             <p className="cd-today__facts">
               {[
-                featured.routines.dia,
+                featured.dia == null && featured.days.length > 0 && featured.days.map(d => WEEK_DAYS[d]).join(', '),
                 featuredCount > 0 && `${featuredCount} ${featuredCount === 1 ? 'ejercicio' : 'ejercicios'}`,
               ]
                 .filter(Boolean)
                 .join('. ')}
             </p>
             {/* The automatic summary repeats the line above; only the trainer's own words show */}
-            {featured.routines.descripcion && !isRoutineSummary(featured.routines.descripcion) && (
-              <p className="cd-today__desc">{featured.routines.descripcion}</p>
+            {featured.descripcion && !isRoutineSummary(featured.descripcion) && (
+              <p className="cd-today__desc">{featured.descripcion}</p>
             )}
             <p className="cd-today__last">
               {featuredOpen
@@ -266,9 +273,9 @@ export default function ClientDashboard() {
             <button
               type="button"
               className={`cd-today__btn${featuredDoneToday ? ' cd-today__btn--quiet' : ''}`}
-              onClick={() => handleStart(featured.routine_id)}
+              onClick={() => handleStart(featured)}
               disabled={startSession.isPending}
-              aria-label={`${featuredOpen ? 'Seguir' : 'Empezar'} ${featured.routines.nombre}`}
+              aria-label={`${featuredOpen ? 'Seguir' : 'Empezar'} ${featured.title}`}
             >
               {featuredOpen ? 'Seguir donde dejé' : featuredDoneToday ? 'Entrenarla de nuevo' : 'Empezar'}
               <ChevronRight size={22} strokeWidth={2.25} />
@@ -343,23 +350,27 @@ export default function ClientDashboard() {
       <section className="cd-routines" aria-labelledby="cd-routines-title">
         <h2 id="cd-routines-title" className="cd-section-title">Mis rutinas</h2>
 
-        {routines.length === 0 ? (
+        {workouts.length === 0 ? (
           <p className="cd-routines__empty">
             Tu entrenador todavía no te asignó rutinas. Cuando lo haga, van a aparecer acá.
           </p>
         ) : (
           <ul className="cd-routines__list">
-            {routines.map(ar => {
-              const routine = ar.routines!
-              const open = openSessionFor(ar.routine_id)
-              const last = lastDoneFor(ar.routine_id)
-              const count = countRoutineExercises(routine)
+            {workouts.map((w, i) => {
+              const open = openSessionFor(w)
+              const last = lastDoneFor(w)
+              // A plan's name heads its days
+              const startsPlan = w.dia != null && workouts[i - 1]?.routineId !== w.routineId
               return (
-                <li key={ar.id} className="cd-routine">
+                <li key={w.key} className={`cd-routine${startsPlan ? ' cd-routine--plan-start' : ''}`}>
+                  {startsPlan && <p className="cd-routine__plan">{w.routineName}</p>}
                   <div className="cd-routine__info">
-                    <h3 className="cd-routine__name">{routine.nombre}</h3>
+                    <h3 className="cd-routine__name">{w.title}</h3>
                     <p className="cd-routine__meta">
-                      {[routine.dia, count > 0 && `${count} ${count === 1 ? 'ejercicio' : 'ejercicios'}`]
+                      {[
+                        w.dia == null && w.days.length > 0 && w.days.map(d => WEEK_DAYS[d]).join(', '),
+                        w.exercises > 0 && `${w.exercises} ${w.exercises === 1 ? 'ejercicio' : 'ejercicios'}`,
+                      ]
                         .filter(Boolean)
                         .join('. ')}
                     </p>
@@ -370,9 +381,9 @@ export default function ClientDashboard() {
                   <button
                     type="button"
                     className="cd-routine__btn"
-                    onClick={() => handleStart(routine.id)}
+                    onClick={() => handleStart(w)}
                     disabled={startSession.isPending}
-                    aria-label={`Entrenar rutina ${routine.nombre}`}
+                    aria-label={`Entrenar ${w.title}`}
                   >
                     {open ? 'Seguir' : 'Entrenar'}
                     <ChevronRight size={18} strokeWidth={2} />

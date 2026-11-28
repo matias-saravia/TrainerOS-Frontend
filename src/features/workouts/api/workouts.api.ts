@@ -17,6 +17,8 @@ export interface Block {
   id: string
   label: string       // e.g. "A", "B"
   type: BlockType
+  /** Weekday it belongs to in a weekly plan (0 = Monday); null in a routine without days */
+  dia?: number | null
   exercises: BlockExercise[]
 }
 

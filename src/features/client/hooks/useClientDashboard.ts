@@ -7,6 +7,8 @@ import { useAuth } from '../../auth'
 import type { SessionExercise } from '../api/client.api'
 import { useStudentArea } from './useStudentArea'
 import { dayKey } from '../../../utils/dates'
+import { useSearchParams } from 'react-router-dom'
+import { dayTitle } from '../workouts'
 
 export type ClientRow = Tables<'clients'>
 export type WorkoutSessionRow = Tables<'workout_sessions'>
@@ -124,10 +126,12 @@ export function useMyClient() {
  */
 export function useWorkoutSession(sessionId: string) {
   const { previewClientId } = useStudentArea()
+  const [params] = useSearchParams()
+  const previewDay = previewClientId && params.get('dia') != null ? Number(params.get('dia')) : null
 
   return useQuery({
     queryKey: previewClientId
-      ? [...sessionKeys.detail(sessionId), 'preview', previewClientId]
+      ? [...sessionKeys.detail(sessionId), 'preview', previewClientId, previewDay]
       : sessionKeys.detail(sessionId),
     queryFn: async (): Promise<WorkoutSessionWithExercises> => {
       if (previewClientId) {
@@ -141,10 +145,12 @@ export function useWorkoutSession(sessionId: string) {
           throw routineError
         }
 
-        const { data: blocks, error: blocksError } = await supabase
+        let query = supabase
           .from('routine_blocks')
           .select('*, routine_block_exercises(*, exercises(*))')
           .eq('routine_id', sessionId)
+        if (previewDay != null) query = query.eq('dia', previewDay)
+        const { data: blocks, error: blocksError } = await query
           .order('order_index')
           .order('order_index', { referencedTable: 'routine_block_exercises' })
 
@@ -152,7 +158,10 @@ export function useWorkoutSession(sessionId: string) {
           throw blocksError
         }
 
-        return toPreviewSession(routine, blocks as unknown as RoutineBlockWithExercises[], previewClientId)
+        const preview = toPreviewSession(routine, blocks as unknown as RoutineBlockWithExercises[], previewClientId)
+        // Named like the real session: "Plan · Lunes: Pecho"
+        if (previewDay != null) preview.nombre = `${routine.nombre} · ${dayTitle(previewDay, routine.dias_titulos)}`
+        return preview
       }
 
       const { data, error } = await supabase
@@ -203,10 +212,12 @@ export function useWeightHistory(clientId: string, exerciseId: string) {
  */
 export function useStartWorkoutSession() {
   return useMutation({
-    mutationFn: async (routineId: string): Promise<string> => {
+    mutationFn: async ({ routineId, dia }: { routineId: string; dia: number | null }): Promise<string> => {
       const { data, error } = await supabase.rpc('start_workout_session', {
         p_routine_id: routineId,
         p_fecha: dayKey(new Date()),
+        // The day of a weekly plan; routines without days take none
+        ...(dia != null ? { p_dia: dia } : {}),
       })
 
       if (error) {
@@ -270,7 +281,7 @@ export function useUndoWorkoutSet(sessionId: string) {
 
 export type RecentSessionRow = Pick<
   WorkoutSessionRow,
-  'id' | 'routine_id' | 'nombre' | 'fecha' | 'status' | 'notes' | 'respuesta' | 'respuesta_at'
+  'id' | 'routine_id' | 'dia' | 'nombre' | 'fecha' | 'status' | 'notes' | 'respuesta' | 'respuesta_at'
 > & {
   session_exercises: Pick<SessionExerciseRow, 'series' | 'sets_completados'>[]
 }
@@ -285,7 +296,7 @@ export function useRecentSessions(clientId: string) {
     queryFn: async (): Promise<RecentSessionRow[]> => {
       const { data, error } = await supabase
         .from('workout_sessions')
-        .select('id, routine_id, nombre, fecha, status, notes, respuesta, respuesta_at, session_exercises(series, sets_completados)')
+        .select('id, routine_id, dia, nombre, fecha, status, notes, respuesta, respuesta_at, session_exercises(series, sets_completados)')
         .eq('client_id', clientId)
         .order('fecha', { ascending: false })
         .order('created_at', { ascending: false })
@@ -369,7 +380,7 @@ export type AssignedRoutineRow = {
   client_id: string
   routine_id: string
   assigned_at: string
-  routines: (RoutineRow & { routine_blocks: { routine_block_exercises: { count: number }[] }[] }) | null
+  routines: (RoutineRow & { routine_blocks: { dia: number | null; routine_block_exercises: { count: number }[] }[] }) | null
 }
 
 export function countRoutineExercises(routine: NonNullable<AssignedRoutineRow['routines']>): number {
@@ -386,7 +397,7 @@ export function useClientAssignedRoutines(clientId: string) {
     queryFn: async (): Promise<AssignedRoutineRow[]> => {
       const { data, error } = await supabase
         .from('client_routines')
-        .select('*, routines(*, routine_blocks(routine_block_exercises(count)))')
+        .select('*, routines(*, routine_blocks(dia, routine_block_exercises(count)))')
         .eq('client_id', clientId)
         .order('assigned_at', { ascending: false })
 

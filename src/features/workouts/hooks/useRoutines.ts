@@ -116,9 +116,14 @@ export interface SaveRoutineInput {
   descripcion: string | null
   /** Days it is trained, as written, like "Lunes y jueves" */
   dia?: string | null
+  /** Split by weekday: each block carries its day */
+  por_dias?: boolean
+  /** Optional title per weekday, keyed "0" (Monday) to "6" */
+  dias_titulos?: Record<string, string>
   blocks: {
     label: string
     type: 'single' | 'superset'
+    dia?: number | null
     exercises: {
       exercise_id: string
       sets: number
@@ -138,8 +143,10 @@ export function useSaveRoutine() {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, nombre, descripcion, dia, blocks }: SaveRoutineInput): Promise<string> => {
+    mutationFn: async ({ id, nombre, descripcion, dia, por_dias, dias_titulos, blocks }: SaveRoutineInput): Promise<string> => {
       const { data, error } = await supabase.rpc('save_routine', {
+        p_por_dias: por_dias,
+        p_dias_titulos: dias_titulos,
         p_routine_id: (id ?? null) as string,
         p_nombre: nombre,
         p_descripcion: descripcion as string,
@@ -172,7 +179,7 @@ export function useDuplicateRoutine() {
         supabase.from('routines').select('*').eq('id', id).single(),
         supabase
           .from('routine_blocks')
-          .select('label, type, routine_block_exercises(exercise_id, sets, reps, tempo, rest_seconds, notes)')
+          .select('label, type, dia, routine_block_exercises(exercise_id, sets, reps, tempo, rest_seconds, notes)')
           .eq('routine_id', id)
           .order('order_index')
           .order('order_index', { referencedTable: 'routine_block_exercises' }),
@@ -190,7 +197,9 @@ export function useDuplicateRoutine() {
         p_nombre: `${routine.nombre} (copia)`,
         p_descripcion: routine.descripcion as string,
         p_dia: routine.dia ?? undefined,
-        p_blocks: blocks.map(b => ({ label: b.label, type: b.type, exercises: b.routine_block_exercises })),
+        p_por_dias: routine.por_dias,
+        p_dias_titulos: routine.dias_titulos,
+        p_blocks: blocks.map(b => ({ label: b.label, type: b.type, dia: b.dia, exercises: b.routine_block_exercises })),
       })
 
       if (error) {

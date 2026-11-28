@@ -21,3 +21,5 @@
   .week-plan__routine, .week-plan__add { min-height: 44px; }
   .week-plan__note { padding-inline: 16px; }
 }
+.week-plan__rest { font-size: 14px; font-weight: 600; color: var(--color-outline); }
+.week-plan__empty { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }

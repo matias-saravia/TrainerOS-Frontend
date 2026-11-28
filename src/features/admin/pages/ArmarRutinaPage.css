@@ -302,3 +302,18 @@
 @media (max-width: 1100px) {
   .armar-rutina__for { margin-left: 0; }
 }
+
+/* Weekly plan: day tabs. The open day is filled; days with exercises carry a line */
+.armar-rutina__day[aria-selected='true'] { border-color: var(--color-midnight-blue); background: var(--color-midnight-blue); color: #fff; }
+.armar-rutina__day--filled { position: relative; border-color: var(--color-midnight-blue); }
+.armar-rutina__day--filled::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 4px; height: 3px; background: var(--color-marker-deep); }
+.armar-rutina__day-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 24px; border-bottom: 1px solid var(--color-outline-var); background: var(--color-surface-low); }
+.armar-rutina__day-name { font-family: var(--font-display); font-size: 28px; font-weight: 800; line-height: 1; text-transform: uppercase; color: var(--color-midnight-blue); }
+.armar-rutina__day-title { flex: 1 1 260px; max-width: 420px; height: 40px; padding: 0 12px; border: 1px solid var(--color-ivory); border-radius: var(--radius-sm); background: var(--color-surface); font: inherit; font-size: 15px; color: var(--color-on-surface); }
+.armar-rutina__day-title:focus { outline: 2px solid var(--color-midnight-blue); outline-offset: -1px; }
+.armar-rutina__error { display: flex; align-items: center; gap: 10px; padding: 10px 24px; border-bottom: 1px solid var(--color-error); background: var(--color-error-bg); color: var(--color-error); font-size: 14px; font-weight: 600; }
+@media (max-width: 1100px) {
+  .armar-rutina__day-head { padding-inline: 16px; }
+  .armar-rutina__day-title { height: 44px; max-width: none; }
+  .armar-rutina__error { padding-inline: 16px; }
+}

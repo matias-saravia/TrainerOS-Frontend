@@ -99,3 +99,8 @@
 .cd-plan__routine { font-weight: 700; overflow-wrap: anywhere; }
 .cd-plan__state { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--on-navy-2); }
 .cd-plan__row--today .cd-plan__day, .cd-plan__row--today .cd-plan__state { color: var(--color-marker); }
+
+/* Weekly plans: the plan name heads its days, in the list and on the card */
+.cd-routine--plan-start { flex-wrap: wrap; row-gap: 8px; padding-top: 18px; }
+.cd-routine__plan { flex-basis: 100%; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--on-navy-2); }
+.cd-today__plan { margin-bottom: 4px; font-size: 14px; font-weight: 700; color: var(--color-dusty-blue); }

@@ -407,6 +407,7 @@ export type Database = {
       routine_blocks: {
         Row: {
           created_at: string
+          dia: number | null
           id: string
           label: string
           order_index: number
@@ -415,6 +416,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          dia?: number | null
           id?: string
           label: string
           order_index?: number
@@ -423,6 +425,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          dia?: number | null
           id?: string
           label?: string
           order_index?: number
@@ -443,7 +446,9 @@ export type Database = {
         Row: {
           created_at: string
           descripcion: string | null
+          por_dias: boolean
           dia: string | null
+          dias_titulos: Json
           id: string
           nombre: string
           trainer_id: string
@@ -452,7 +457,9 @@ export type Database = {
         Insert: {
           created_at?: string
           descripcion?: string | null
+          por_dias?: boolean
           dia?: string | null
+          dias_titulos?: Json
           id?: string
           nombre: string
           trainer_id: string
@@ -461,7 +468,9 @@ export type Database = {
         Update: {
           created_at?: string
           descripcion?: string | null
+          por_dias?: boolean
           dia?: string | null
+          dias_titulos?: Json
           id?: string
           nombre?: string
           trainer_id?: string
@@ -600,6 +609,7 @@ export type Database = {
           client_id: string
           completed_at: string | null
           created_at: string
+          dia: number | null
           esfuerzo: number | null
           fecha: string
           id: string
@@ -616,6 +626,7 @@ export type Database = {
           client_id: string
           completed_at?: string | null
           created_at?: string
+          dia?: number | null
           esfuerzo?: number | null
           fecha?: string
           id?: string
@@ -632,6 +643,7 @@ export type Database = {
           client_id?: string
           completed_at?: string | null
           created_at?: string
+          dia?: number | null
           esfuerzo?: number | null
           fecha?: string
           id?: string
@@ -738,13 +750,15 @@ export type Database = {
           p_blocks: Json
           p_descripcion: string
           p_dia?: string
+          p_dias_titulos?: Json
           p_nombre: string
+          p_por_dias?: boolean
           p_routine_id: string
         }
         Returns: string
       }
       start_workout_session: {
-        Args: { p_fecha?: string; p_routine_id: string }
+        Args: { p_dia?: number; p_fecha?: string; p_routine_id: string }
         Returns: string
       }
       update_my_profile: {
