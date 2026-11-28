@@ -39,7 +39,7 @@ export default function WorkoutSessionPage() {
   const activeIndex = exercises.findIndex(e => e.setsCompletados < e.series)
   const pendingCount = totalCount - completedCount
 
-  const { data: previousWeights = {} } = usePreviousWeights(
+  const { data: earlier } = usePreviousWeights(
     session?.client_id ?? '',
     sesionId,
     exercises.map(e => e.ejercicioId),
@@ -175,7 +175,8 @@ export default function WorkoutSessionPage() {
                 readOnly={isFinished}
                 onSetComplete={handleSetComplete}
                 onUndo={handleUndo}
-                previousKg={previousWeights[ex.ejercicioId]}
+                previousKg={earlier?.latest[ex.ejercicioId]}
+                bestKg={earlier?.best[ex.ejercicioId]}
                 saving={logSet.isPending || undoSet.isPending}
                 sesionId={sesionId}
               />

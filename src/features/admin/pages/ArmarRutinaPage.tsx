@@ -9,23 +9,8 @@ import ErrorState from '../../../components/ErrorState'
 import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import { makeId } from '../../../features/workouts/api/workouts.api'
 import type { Tables } from '../../../lib/supabase'
-import { plainText } from '../../../utils/dates'
+import { formatDays, parseDays, WEEK_DAYS } from '../../../utils/days'
 import './ArmarRutinaPage.css'
-
-const WEEK_DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
-
-/** Reads "Lunes y jueves" back into day indexes, Monday first. */
-function parseDays(dia: string | null): number[] {
-  const text = plainText(dia ?? '')
-  return WEEK_DAYS.flatMap((day, i) => (text.includes(plainText(day)) ? [i] : []))
-}
-
-/** Writes day indexes as the student reads them: "Lunes, miércoles y viernes". */
-function formatDays(days: number[]): string {
-  const names = [...days].sort((a, b) => a - b).map(i => WEEK_DAYS[i])
-  const text = names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : (names[0] ?? '')
-  return text.charAt(0).toUpperCase() + text.slice(1)
-}
 
 export default function ArmarRutinaPage() {
   const navigate = useNavigate()

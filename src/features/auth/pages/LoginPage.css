@@ -103,3 +103,12 @@
 .auth-remember input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--color-midnight-blue); cursor: pointer; }
 .auth-remember span { display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 600; color: var(--color-midnight-blue); }
 .auth-remember small { font-size: 13px; font-weight: 400; color: var(--color-on-surface-var); }
+
+/* Student sign-up: the form in three short groups */
+.auth-fieldset { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.auth-fieldset + .auth-fieldset { padding-top: 14px; border-top: 1px solid var(--color-rule); }
+.auth-legend { margin-bottom: 2px; padding: 0; font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1; text-transform: uppercase; color: var(--color-midnight-blue); }
+.auth-input[type='date'] { min-height: 44px; }
+@media (max-width: 420px) {
+  .auth-form__row--measures { grid-template-columns: 1fr 1fr; }
+}

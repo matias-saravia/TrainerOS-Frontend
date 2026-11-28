@@ -11,6 +11,7 @@ import {
   signInClient,
 } from '../api/auth.api'
 import { useAuth } from '../hooks/useAuth'
+import StudentSignupForm from '../components/StudentSignupForm'
 import './LoginPage.css'
 import Logo from '../../../components/Logo'
 
@@ -37,7 +38,7 @@ function saveEmail(email: string, remember: boolean) {
   }
 }
 
-type Step = 'email' | 'create_password' | 'password' | 'sent'
+type Step = 'email' | 'create_password' | 'password' | 'register' | 'sent'
 
 export default function TrainerAccessPage() {
   const { slug = '' } = useParams()
@@ -105,9 +106,13 @@ export default function TrainerAccessPage() {
       if (status === 'rate_limited') {
         setFormError(TOO_MANY)
       } else if (status === 'not_found') {
-        setFormError(`Este correo no está cargado por ${trainerName}. Revisá que esté bien escrito o pedile que lo agregue.`)
+        setFormError('Este link ya no está activo. Pedile a tu entrenador el link correcto.')
+      } else if (status === 'trainer_account') {
+        setFormError('Este correo es de una cuenta de entrenador. Para entrenar como alumno, usá otro correo.')
       } else if (status === 'email_sent') {
         setStep('sent')
+      } else if (status === 'register') {
+        setStep('register')
       } else {
         goToStep(status)
       }
@@ -243,6 +248,20 @@ export default function TrainerAccessPage() {
         <p className="auth-card__desc">Revisá también la carpeta de spam.</p>
       </>
     )
+  } else if (step === 'register') {
+    content = (
+      <StudentSignupForm
+        slug={slug}
+        email={cleanEmail}
+        trainerName={trainerName}
+        onBack={backToEmail}
+        onExists={() => {
+          // Someone else created the account a moment ago: start over from the email
+          backToEmail()
+          setFormError('Este correo ya tiene una cuenta. Tocá Continuar para entrar con ella.')
+        }}
+      />
+    )
   } else if (step === 'create_password' || step === 'password') {
     const creating = step === 'create_password'
     content = (
@@ -356,7 +375,7 @@ export default function TrainerAccessPage() {
       <>
         <div className="auth-card__header">
           <h2 className="auth-card__title">Entrená con {trainerName}</h2>
-          <p className="auth-card__desc">Ingresá el correo que le diste a tu entrenador para ver tus rutinas.</p>
+          <p className="auth-card__desc">Ingresá tu correo. Si es la primera vez, te pedimos tus datos y creás tu cuenta.</p>
         </div>
 
         {errorAlert}

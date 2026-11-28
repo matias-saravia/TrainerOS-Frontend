@@ -34,6 +34,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      body_weights: {
+        Row: {
+          client_id: string
+          created_at: string
+          fecha: string
+          id: string
+          kg: number
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          fecha: string
+          id?: string
+          kg: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          fecha?: string
+          id?: string
+          kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "body_weights_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_routines: {
         Row: {
           assigned_at: string
@@ -85,6 +117,7 @@ export type Database = {
           historial_medico: string | null
           id: string
           nombre: string
+          nuevo: boolean
           objetivo: string | null
           peso_inicial: number | null
           plan_tier: Database["public"]["Enums"]["plan_tier"]
@@ -110,6 +143,7 @@ export type Database = {
           historial_medico?: string | null
           id?: string
           nombre: string
+          nuevo?: boolean
           objetivo?: string | null
           peso_inicial?: number | null
           plan_tier?: Database["public"]["Enums"]["plan_tier"]
@@ -135,6 +169,7 @@ export type Database = {
           historial_medico?: string | null
           id?: string
           nombre?: string
+          nuevo?: boolean
           objetivo?: string | null
           peso_inicial?: number | null
           plan_tier?: Database["public"]["Enums"]["plan_tier"]
@@ -647,6 +682,7 @@ export type Database = {
         Args: { p_comentario?: string; p_esfuerzo?: number; p_session_id: string }
         Returns: undefined
       }
+      delete_body_weight: { Args: { p_fecha: string }; Returns: undefined }
       finance_year_summary: {
         Args: { p_year: number }
         Returns: {
@@ -664,6 +700,7 @@ export type Database = {
           nombre: string
         }[]
       }
+      log_body_weight: { Args: { p_fecha: string; p_kg: number }; Returns: undefined }
       log_workout_set: {
         Args: { p_kg?: number; p_session_exercise_id: string }
         Returns: {
@@ -709,6 +746,17 @@ export type Database = {
       start_workout_session: {
         Args: { p_fecha?: string; p_routine_id: string }
         Returns: string
+      }
+      update_my_profile: {
+        Args: {
+          p_altura: number | null
+          p_apellido: string
+          p_fecha_nacimiento: string | null
+          p_grasa_corporal: number | null
+          p_nombre: string
+          p_telefono: string | null
+        }
+        Returns: undefined
       }
       undo_workout_set: {
         Args: { p_session_exercise_id: string }

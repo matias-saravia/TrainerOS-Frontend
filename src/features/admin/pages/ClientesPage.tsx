@@ -132,7 +132,10 @@ export default function ClientesPage() {
                     onClick={() => navigate(`/admin/clientes/${client.id}`)}
                   >
                     <td className="hoja__lead">{client.semana_actual}<small>/{client.total_semanas}</small></td>
-                    <td className="hoja__name">{client.nombre} {client.apellido}</td>
+                    <td className="hoja__name">
+                      {client.nombre} {client.apellido}
+                      {client.nuevo && <span className="badge-new" title="Se registró solo desde tu link">Nuevo</span>}
+                    </td>
                     <td className="clientes-table__goal">{client.objetivo ?? PLAN_LABELS[client.plan_tier]}</td>
                     <td className="clientes-table__status">
                       <span className={`status ${status?.tone ?? ''}`}>{status?.label ?? client.status}</span>

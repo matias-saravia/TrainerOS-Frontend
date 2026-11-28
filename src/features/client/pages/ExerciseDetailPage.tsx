@@ -49,6 +49,8 @@ export default function ExerciseDetailPage() {
   const setsCompleted = exercise?.setsCompletados ?? 0
   const isFinished = session?.status === 'completed'
   const previousKg = [...weightHistory].reverse().find(w => w.session_id !== sesionId)?.kg
+  const earlierKgs = weightHistory.filter(w => w.session_id !== sesionId).map(w => Number(w.kg)).filter(kg => kg > 0)
+  const bestKg = earlierKgs.length ? Math.max(...earlierKgs) : undefined
 
   const handleSetComplete = (kg?: number) => {
     if (isPreview || !exercise || setsCompleted >= exercise.series) return
@@ -246,6 +248,7 @@ export default function ExerciseDetailPage() {
                     targetKg={exercise.pesoObjetivo}
                     lastKg={exercise.pesoRegistrado}
                     previousKg={previousKg}
+                    bestKg={bestKg}
                     setsTotal={exercise.series}
                     setsCompleted={setsCompleted}
                     onSetComplete={handleSetComplete}

@@ -100,3 +100,22 @@ export function useResetClientPassword() {
     },
   })
 }
+
+/**
+ * Mutation hook to take the "new" mark off a student who signed up from the
+ * link, once the trainer opens their page.
+ */
+export function useMarkClientSeen() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (clientId: string): Promise<void> => {
+      const { error } = await supabase.from('clients').update({ nuevo: false }).eq('id', clientId)
+
+      if (error) {
+        throw error
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: clientKeys.all }),
+  })
+}

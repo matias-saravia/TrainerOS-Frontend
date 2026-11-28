@@ -88,3 +88,14 @@
 
 .client-dashboard :focus-visible { outline: 2px solid var(--color-marker); outline-offset: 2px; }
 .cd-today__sheet :focus-visible { outline-color: var(--color-midnight-blue); }
+
+/* The weekly plan: planned days carry a line, and each one is listed with its routine */
+.cd-week__streak { margin-left: 8px; padding: 1px 8px; border-radius: var(--radius-sm); background: var(--color-marker); color: var(--color-deep-navy); font-weight: 800; }
+.cd-day--planned::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 4px; height: 3px; background: var(--on-navy-2); }
+.cd-day--planned.cd-day--trained::after { background: var(--color-dusty-blue); }
+.cd-plan { list-style: none; margin-top: 12px; border-top: 1px solid var(--navy-rule); }
+.cd-plan__row { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 46px; border-bottom: 1px solid var(--navy-rule); font-size: 15px; }
+.cd-plan__day { font-weight: 700; text-transform: capitalize; color: var(--on-navy-2); }
+.cd-plan__routine { font-weight: 700; overflow-wrap: anywhere; }
+.cd-plan__state { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--on-navy-2); }
+.cd-plan__row--today .cd-plan__day, .cd-plan__row--today .cd-plan__state { color: var(--color-marker); }

@@ -302,15 +302,15 @@ export function useRecentSessions(clientId: string) {
 }
 
 /**
- * Hook to fetch the weight last logged for each exercise in a session,
- * from earlier sessions only. Returns kg by exercise ID.
+ * Hook to fetch, for each exercise in a session, the weight last logged and the
+ * heaviest one, from earlier sessions only. Both by exercise ID, in kg.
  */
 export function usePreviousWeights(clientId: string, sessionId: string, exerciseIds: string[]) {
   const ids = [...new Set(exerciseIds)].sort()
 
   return useQuery({
     queryKey: [...clientKeys.detail(clientId), 'previous-weights', sessionId, ids],
-    queryFn: async (): Promise<Record<string, number>> => {
+    queryFn: async (): Promise<{ latest: Record<string, number>; best: Record<string, number> }> => {
       const { data, error } = await supabase
         .from('weight_entries')
         .select('exercise_id, kg, session_id')
@@ -324,12 +324,14 @@ export function usePreviousWeights(clientId: string, sessionId: string, exercise
       }
 
       const latest: Record<string, number> = {}
+      const best: Record<string, number> = {}
       for (const entry of data ?? []) {
-        if (entry.session_id !== sessionId && latest[entry.exercise_id] == null) {
-          latest[entry.exercise_id] = Number(entry.kg)
-        }
+        if (entry.session_id === sessionId) continue
+        const kg = Number(entry.kg)
+        if (latest[entry.exercise_id] == null) latest[entry.exercise_id] = kg
+        if (kg > (best[entry.exercise_id] ?? 0)) best[entry.exercise_id] = kg
       }
-      return latest
+      return { latest, best }
     },
     enabled: Boolean(clientId && ids.length),
   })

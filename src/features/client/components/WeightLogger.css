@@ -45,3 +45,7 @@
 .weight-logger__done-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .weight-logger__undo { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin: -12px 0 -12px auto; padding: 0 2px; border: 0; background: none; color: inherit; font-size: 14px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .weight-logger__undo:disabled { opacity: 0.5; cursor: wait; }
+
+/* A new record: the marker, because this is the moment */
+.weight-logger__record { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-md); color: var(--color-deep-navy); font-size: 15px; font-weight: 800; animation: marker-sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards; background-image: linear-gradient(var(--color-marker), var(--color-marker)); background-repeat: no-repeat; }
+.weight-logger__done-row .weight-logger__record { flex-basis: 100%; }
