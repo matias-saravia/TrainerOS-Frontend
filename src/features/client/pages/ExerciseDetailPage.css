@@ -49,3 +49,9 @@
   .ed-video-area { border-radius: 0; }
 }
 .ed-undo { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 44px; margin-bottom: 6px; border: 0; background: none; color: var(--on-navy-2); font-size: 15px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* No video: the details take the page, centered */
+.ed-grid-layout--no-video { grid-template-columns: minmax(0, 720px); justify-content: center; }
+@media (max-width: 860px) {
+  .ed-grid-layout--no-video { padding-top: 16px; }
+}

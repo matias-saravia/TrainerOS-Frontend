@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ExternalLink, ArrowLeft, Check, ChevronRight, Undo2, VideoOff } from 'lucide-react'
+import { ExternalLink, ArrowLeft, Check, ChevronRight, Undo2 } from 'lucide-react'
 import {
   toSessionExercise,
   useLogWorkoutSet,
@@ -108,6 +108,8 @@ export default function ExerciseDetailPage() {
 
   // Resolve video with robust parser
   const video = parseVideoUrl(exercise.videoUrl ?? '')
+  // Without a video the space goes to the exercise, not to an empty box
+  const hasVideo = video.type !== 'none' && Boolean(video.rawUrl)
 
   return (
     <div className="exercise-detail-page">
@@ -121,9 +123,10 @@ export default function ExerciseDetailPage() {
               </header>
 
       {/* ── Main Grid Layout (2 cols on desktop, 1 col on mobile) ── */}
-      <div className="ed-grid-layout">
+      <div className={`ed-grid-layout${hasVideo ? '' : ' ed-grid-layout--no-video'}`}>
 
-        {/* ── Column 1: Video Player ── */}
+        {/* ── Column 1: Video Player, only when the exercise has one ── */}
+        {hasVideo && (
         <div className="ed-video-col">
           <div className={`ed-video-area${video.isShorts ? ' ed-video-area--shorts' : ''}`}>
             {/* Video: YouTube / Vimeo / Direct / External Link / Placeholder */}
@@ -168,17 +171,11 @@ export default function ExerciseDetailPage() {
                   Abrir video
                 </a>
               </div>
-            ) : (
-              <div className="ed-video-placeholder">
-                <div className="ed-video-placeholder__icon" aria-hidden="true">
-                  <VideoOff size={24} strokeWidth={1.5} />
-                </div>
-                <span className="ed-video-placeholder__label">Sin video demostrativo</span>
-              </div>
-            )}
+            ) : null}
 
           </div>
         </div>
+        )}
 
         {/* ── Column 2: Exercise Details & Notes ── */}
         <div className="ed-details-col">
