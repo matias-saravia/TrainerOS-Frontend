@@ -77,6 +77,7 @@ export type ClientAccessStatus =
   | 'create_password'
   | 'password'
   | 'register'
+  | 'confirm'
   | 'trainer_account'
   | 'email_sent'
   | 'not_found'
@@ -94,9 +95,10 @@ export interface ClientSignup {
 }
 
 /**
- * Signs up a student from the trainer's link and signs them in.
- * 'exists' means the email already has an account or is on the list: the
- * student goes back to the normal entry.
+ * Signs up a student from the trainer's link. The account works once the
+ * student opens the confirmation link we email: 'confirm' (or 'confirm_unsent'
+ * if the email could not go out). 'exists' means the email already has an
+ * account or is on the list: the student goes back to the normal entry.
  */
 export async function registerClient(
   slug: string,
@@ -104,7 +106,9 @@ export async function registerClient(
   password: string,
   datos: ClientSignup,
   remember: boolean,
-): Promise<'ok' | 'exists' | 'not_found' | 'rate_limited'> {
+): Promise<'confirm' | 'confirm_unsent' | 'exists' | 'not_found' | 'rate_limited'> {
+  // After confirming, the link signs the student in: remember the choice now
+  setRememberSession(remember)
   const { data, error } = await supabase.functions.invoke('request-client-access', {
     body: { slug, email: email.trim().toLowerCase(), action: 'register', password, datos, hoy: dayKey(new Date()) },
   })
@@ -112,10 +116,24 @@ export async function registerClient(
     if (isRateLimited(error)) return 'rate_limited'
     throw error
   }
-  if (data.status !== 'ok') return data.status
+  if (data.status === 'confirm') return data.sent === false ? 'confirm_unsent' : 'confirm'
+  return data.status
+}
 
-  await signInClient(email, password, remember)
-  return 'ok'
+/** Emails the confirmation link of a sign-up again. */
+export async function resendClientConfirmation(
+  slug: string,
+  email: string,
+): Promise<'sent' | 'unsent' | 'exists' | 'not_found' | 'rate_limited'> {
+  const { data, error } = await supabase.functions.invoke('request-client-access', {
+    body: { slug, email: email.trim().toLowerCase(), action: 'resend' },
+  })
+  if (error) {
+    if (isRateLimited(error)) return 'rate_limited'
+    throw error
+  }
+  if (data.status === 'confirm') return data.sent === false ? 'unsent' : 'sent'
+  return data.status
 }
 
 const isRateLimited = (error: unknown) => (error as { context?: Response }).context?.status === 429
