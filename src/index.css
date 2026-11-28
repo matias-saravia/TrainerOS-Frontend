@@ -284,6 +284,8 @@ tr.marker { animation: marker-sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards
   color: var(--color-on-surface-var);
 }
 .status::before { content: ''; width: 9px; height: 9px; border-radius: 1px; background: currentColor; }
+/* A student who signed up alone from the link: the trainer has not opened them yet */
+.badge-new { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: var(--radius-sm); background: var(--color-marker); color: var(--color-deep-navy); font-family: var(--font-body); font-size: 12px; font-weight: 800; line-height: 1.5; vertical-align: 2px; }
 .status--ok { color: var(--color-success); }
 .status--warn { color: var(--color-warning); }
 .status--bad { color: var(--color-error); }
@@ -331,3 +333,4 @@ tr.marker { animation: marker-sweep 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards
 }
 
 .page-header__back { width: 44px; height: 44px; margin-left: -12px; color: var(--color-midnight-blue); }
+.marker .badge-new { background: var(--color-deep-navy); color: var(--color-marker); }

@@ -34,7 +34,7 @@ RESET ROLE;
 -- ─── Claim ────────────────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000003","role":"authenticated"}', true);
-SELECT throws_ok($$SELECT public.claim_client_access('ana-paz')$$, 'P0001', 'not_invited', 'email not loaded by the trainer cannot enter');
+SELECT isnt(public.claim_client_access('ana-paz'), NULL, 'a student account not loaded by the trainer joins from the link');
 
 SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-0000-0000-000000000004","role":"authenticated"}', true);
 SELECT throws_ok($$SELECT public.claim_client_access('ana-paz')$$, 'P0001', 'not_invited', 'unconfirmed email cannot enter');

@@ -1,6 +1,7 @@
 // Student access through the trainer's link. Step one takes the email and says
-// what comes next: create a password (first visit), type it (it exists), or check
-// the inbox. Step two creates the password on the first visit.
+// what comes next: create a password (first visit), type it (it exists), sign up
+// (an email the trainer did not load and nobody uses), or check the inbox.
+// Step two creates the password on the first visit, or signs the student up.
 //
 // Whoever knows the email and the link can create the first password: that is the
 // chosen trade-off, so it is only allowed for accounts that belong to this trainer
@@ -42,14 +43,17 @@ async function isWithinLimit(admin: SupabaseClient, key: string, limit: number) 
 const MIN_PASSWORD = 8
 // bcrypt ignores anything past 72 bytes
 const MAX_PASSWORD = 72
+const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 type Eligibility =
   | { kind: 'not_found' }
+  | { kind: 'not_invited'; trainerId: string }
   | { kind: 'own'; userId: string }
   | { kind: 'shared' }
 
 // Decides whether this email is a student of this trainer alone (its first
-// password can be created here) or an account that has to prove itself.
+// password can be created here), one the trainer did not load, or an account
+// that has to prove itself.
 async function eligibility(admin: SupabaseClient, slug: string, email: string): Promise<Eligibility> {
   const { data: trainer } = await admin
     .from('profiles')
@@ -65,7 +69,7 @@ async function eligibility(admin: SupabaseClient, slug: string, email: string): 
     .eq('trainer_id', trainer.id)
     .eq('email', email)
     .maybeSingle()
-  if (!client) return { kind: 'not_found' }
+  if (!client) return { kind: 'not_invited', trainerId: trainer.id }
 
   const { count: otherTrainers, error: countError } = await admin
     .from('clients')
@@ -98,10 +102,25 @@ async function eligibility(admin: SupabaseClient, slug: string, email: string): 
   return { kind: 'own', userId: created.user.id }
 }
 
-async function hasPassword(admin: SupabaseClient, email: string) {
+/** The account behind an email, if there is one: whether it has a password and is a trainer. */
+async function accountState(admin: SupabaseClient, email: string) {
   const { data, error } = await admin.rpc('client_access_password_state', { p_email: email })
   if (error) throw error
-  return Boolean(data?.[0]?.has_password)
+  const row = data?.[0] as { user_id: string; has_password: boolean } | undefined
+  if (!row) return null
+  const { data: profile, error: profileError } = await admin.from('profiles').select('role').eq('id', row.user_id).maybeSingle()
+  if (profileError) throw profileError
+  return { userId: row.user_id, hasPassword: row.has_password, isTrainer: profile?.role === 'trainer' }
+}
+
+async function hasPassword(admin: SupabaseClient, email: string) {
+  return Boolean((await accountState(admin, email))?.hasPassword)
+}
+
+async function sendLink(admin: SupabaseClient, appUrl: string, slug: string, email: string) {
+  const { error } = await admin.auth.signInWithOtp({ email, options: { emailRedirectTo: `${appUrl}/t/${slug}` } })
+  if (error) throw error
+  return { status: 'email_sent' }
 }
 
 // Step one: what the student sees after typing the email
@@ -109,27 +128,118 @@ async function checkEmail(admin: SupabaseClient, appUrl: string, slug: string, e
   const access = await eligibility(admin, slug, email)
   if (access.kind === 'not_found') return { status: 'not_found' }
 
+  // Not on this trainer's list: a new person signs up; an existing student
+  // account signs in and joins the trainer (claim_client_access)
+  if (access.kind === 'not_invited') {
+    const account = await accountState(admin, email)
+    if (!account) return { status: 'register' }
+    if (account.isTrainer) return { status: 'trainer_account' }
+    return account.hasPassword ? { status: 'password' } : sendLink(admin, appUrl, slug, email)
+  }
+
   if (await hasPassword(admin, email)) return { status: 'password' }
   if (access.kind === 'own') return { status: 'create_password' }
-
-  const { error: otpError } = await admin.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: `${appUrl}/t/${slug}` },
-  })
-  if (otpError) throw otpError
-  return { status: 'email_sent' }
+  return sendLink(admin, appUrl, slug, email)
 }
 
 // Step two, first visit only: saves the password the student chose
 async function createPassword(admin: SupabaseClient, slug: string, email: string, password: string) {
   const access = await eligibility(admin, slug, email)
-  if (access.kind === 'not_found') return { status: 'not_found' }
+  if (access.kind === 'not_found' || access.kind === 'not_invited') return { status: 'not_found' }
   if (access.kind !== 'own') return { error: 'not_allowed' }
   // Someone created it in the meantime: it has to be typed, not replaced
   if (await hasPassword(admin, email)) return { status: 'password' }
 
   const { error } = await admin.auth.admin.updateUserById(access.userId, { password })
   if (error) throw error
+  return { status: 'ok' }
+}
+
+interface Signup {
+  nombre: string
+  apellido: string
+  telefono: string | null
+  fecha_nacimiento: string
+  peso: number
+  altura: number
+  grasa_corporal: number | null
+}
+
+const toNumber = (value: unknown) => (value === null || value === undefined || value === '' ? null : Number(value))
+
+/** Checks the data of a new student; returns it clean, or null if something is off. */
+function readSignup(body: Record<string, unknown>): Signup | null {
+  const nombre = String(body.nombre ?? '').trim()
+  const apellido = String(body.apellido ?? '').trim()
+  const telefono = String(body.telefono ?? '').trim() || null
+  const fecha = String(body.fecha_nacimiento ?? '')
+  const peso = toNumber(body.peso)
+  const altura = toNumber(body.altura)
+  const grasa = toNumber(body.grasa_corporal)
+
+  const birth = new Date(`${fecha}T12:00:00Z`)
+  const age = (Date.now() - birth.getTime()) / (365.25 * 86_400_000)
+  const ok =
+    nombre.length >= 1 && nombre.length <= 60 &&
+    apellido.length >= 1 && apellido.length <= 60 &&
+    (telefono === null || telefono.length <= 30) &&
+    DATE.test(fecha) && !Number.isNaN(birth.getTime()) && age >= 10 && age <= 106 &&
+    peso !== null && peso >= 20 && peso <= 350 &&
+    altura !== null && altura >= 80 && altura <= 250 &&
+    (grasa === null || (grasa >= 2 && grasa <= 60))
+  if (!ok) return null
+  return { nombre, apellido, telefono, fecha_nacimiento: fecha, peso: peso!, altura: altura!, grasa_corporal: grasa }
+}
+
+// Sign-up from the link: a new student of this trainer, with an account and a
+// password. The client row goes in first, so the new account starts as a student.
+async function register(admin: SupabaseClient, slug: string, email: string, password: string, data: Signup, today: string) {
+  const access = await eligibility(admin, slug, email)
+  if (access.kind === 'not_found') return { status: 'not_found' }
+  // Already on the list, or the email has an account: back to the normal entry
+  if (access.kind !== 'not_invited' || (await accountState(admin, email))) return { status: 'exists' }
+
+  const { data: client, error: insertError } = await admin
+    .from('clients')
+    .insert({
+      trainer_id: access.trainerId,
+      email,
+      nombre: data.nombre,
+      apellido: data.apellido,
+      telefono: data.telefono,
+      fecha_nacimiento: data.fecha_nacimiento,
+      altura: data.altura,
+      peso_inicial: data.peso,
+      grasa_corporal: data.grasa_corporal,
+      nuevo: true,
+    })
+    .select('id')
+    .single()
+  if (insertError) {
+    // One email per trainer: someone signed up with it a moment ago
+    if (insertError.code === '23505') return { status: 'exists' }
+    throw insertError
+  }
+
+  const { data: created, error: createError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { nombre: data.nombre, apellido: data.apellido },
+  })
+  if (createError) {
+    await admin.from('clients').delete().eq('id', client.id)
+    if (createError.code === 'email_exists') return { status: 'exists' }
+    throw createError
+  }
+
+  const { error: linkError } = await admin.from('clients').update({ user_id: created.user.id }).eq('id', client.id)
+  if (linkError) throw linkError
+
+  // The sign-up weight starts the student's weight log
+  const { error: weightError } = await admin.from('body_weights').insert({ client_id: client.id, fecha: today, kg: data.peso })
+  if (weightError) console.error('First body weight not saved:', weightError)
+
   return { status: 'ok' }
 }
 
@@ -150,18 +260,26 @@ Deno.serve(async req => {
   let email: string
   let action: string
   let password: string
+  let signup: Signup | null = null
+  let today = new Date().toISOString().slice(0, 10)
   try {
     const body = await req.json()
     slug = String(body.slug ?? '').trim().toLowerCase()
     email = String(body.email ?? '').trim().toLowerCase()
     action = String(body.action ?? 'check')
     password = typeof body.password === 'string' ? body.password : ''
+    if (action === 'register') {
+      signup = readSignup(body.datos ?? {})
+      // The student's own date, which can be a day off from the server's
+      if (typeof body.hoy === 'string' && DATE.test(body.hoy)) today = body.hoy
+    }
   } catch {
     return json({ error: 'invalid_body' }, 400)
   }
 
-  if (action !== 'check' && action !== 'create_password') return json({ error: 'invalid_input' }, 400)
-  if (action === 'create_password' && (password.length < MIN_PASSWORD || new TextEncoder().encode(password).length > MAX_PASSWORD)) {
+  if (!['check', 'create_password', 'register'].includes(action)) return json({ error: 'invalid_input' }, 400)
+  if (action === 'register' && !signup) return json({ error: 'invalid_signup' }, 400)
+  if (action !== 'check' && (password.length < MIN_PASSWORD || new TextEncoder().encode(password).length > MAX_PASSWORD)) {
     return json({ error: 'invalid_password' }, 400)
   }
 
@@ -183,6 +301,9 @@ Deno.serve(async req => {
       (!ip || (await isWithinLimit(admin, `ip:${ip}`, MAX_ATTEMPTS_PER_IP)))
     if (!withinLimits) return json({ error: 'rate_limited' }, 429)
 
+    if (action === 'register') {
+      return json(await register(admin, slug, email, password, signup!, today))
+    }
     if (action === 'create_password') {
       const result = await createPassword(admin, slug, email, password)
       return json(result, 'error' in result ? 403 : 200)

@@ -16,9 +16,9 @@ const sample = [
 
 const steps = [
   { title: 'Armá la rutina', text: 'Bloques, series, repeticiones y descanso, con tus propios ejercicios y videos.' },
-  { title: 'Cargá a tu alumno', text: 'Nombre y correo. Le asignás las rutinas que le tocan.' },
   { title: 'Pasale tu link', text: 'Tenés una página de acceso propia, con tu nombre. Es la misma para todos tus alumnos.' },
-  { title: 'Pone su correo y entrena', text: 'La primera vez crea su contraseña. Sin instalar nada: cae directo en sus rutinas y registra cada serie.' },
+  { title: 'Se registra solo', text: 'Pone su correo, carga sus datos y medidas, y crea su contraseña. Si preferís, lo cargás vos.' },
+  { title: 'Le asignás rutinas y entrena', text: 'Sin instalar nada: abre sus rutinas en el celular y registra cada serie y su peso.' },
 ]
 
 const features = [
@@ -164,8 +164,8 @@ export default function LandingPage() {
       <section id="alumnos" className="landing-student" aria-labelledby="landing-student">
         <h2 id="landing-student">¿Te entrena alguien que usa TrainerOS?</h2>
         <p>
-          Pedile a tu entrenador su link. Lo abrís, ponés el correo que le diste y la primera vez creás tu
-          contraseña. No hace falta registrarte ni instalar nada.
+          Pedile a tu entrenador su link. Lo abrís, ponés tu correo y, si es la primera vez, completás tus datos y
+          creás tu contraseña. No hace falta instalar nada.
         </p>
       </section>
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, Undo2 } from 'lucide-react'
+import { Check, Trophy, Undo2 } from 'lucide-react'
 import './WeightLogger.css'
 
 const formatKg = (kg: number) => kg.toLocaleString('es-AR')
@@ -9,6 +9,8 @@ interface WeightLoggerProps {
   lastKg?: number
   /** Weight logged for this exercise in an earlier session */
   previousKg?: number
+  /** Heaviest weight in earlier sessions: beating it is a new record */
+  bestKg?: number
   setsTotal: number
   setsCompleted: number
   /** kg is undefined for a set without weight, like pull-ups or a plank */
@@ -23,6 +25,7 @@ export default function WeightLogger({
   targetKg,
   lastKg,
   previousKg,
+  bestKg,
   setsTotal,
   setsCompleted,
   onSetComplete,
@@ -40,6 +43,14 @@ export default function WeightLogger({
   }, [lastKg, previousKg])
 
   const isDone = setsCompleted >= setsTotal
+  // Only against an earlier best: the first time an exercise is done is not a record
+  const isRecord = lastKg != null && bestKg != null && lastKg > bestKg
+  const record = isRecord && (
+    <p className="weight-logger__record" role="status">
+      <Trophy size={18} strokeWidth={2.25} aria-hidden="true" />
+      ¡Nuevo récord! {formatKg(lastKg)} kg, antes {formatKg(bestKg)} kg
+    </p>
+  )
   const kg = pesoInput.trim() === '' ? undefined : Number(pesoInput.replace(',', '.'))
   const isValid = kg === undefined || (Number.isFinite(kg) && kg >= 0 && kg <= 999)
 
@@ -60,6 +71,7 @@ export default function WeightLogger({
   if (isDone) {
     return (
       <div className="weight-logger__done-row">
+        {record}
         <p className="weight-logger__done">
           <Check size={18} strokeWidth={2.5} />
           Todas las series hechas{lastKg != null ? ` con ${formatKg(lastKg)} kg` : ''}
@@ -72,10 +84,12 @@ export default function WeightLogger({
   const hints = [
     previousKg != null && `La última vez: ${formatKg(previousKg)} kg`,
     targetKg != null && `Objetivo: ${formatKg(targetKg)} kg`,
+    bestKg != null && !isRecord && `Tu récord: ${formatKg(bestKg)} kg`,
   ].filter(Boolean)
 
   return (
     <div className="weight-logger">
+      {record}
       <div className="weight-logger__sets">
         <div className="weight-logger__ticks" aria-label={`${setsCompleted} de ${setsTotal} series completadas`}>
           {Array.from({ length: setsTotal }).map((_, i) => (

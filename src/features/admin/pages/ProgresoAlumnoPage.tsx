@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Dumbbell, Eye, KeyRound, MessageSquare, Pencil } from 'lucide-react'
 import { useClient } from '../hooks/useClients'
-import { useClientSessions, useClientWeights, useReplyToSession, useResetClientPassword } from '../hooks/useClientProgress'
+import { useClientSessions, useClientWeights, useMarkClientSeen, useReplyToSession, useResetClientPassword } from '../hooks/useClientProgress'
+import { useBodyWeights } from '../../client/hooks/useStudentProfile'
+import { weightChange } from '../../client/studentProgress'
+import { ageFrom } from '../../auth/signup'
 import { daysBetween, exerciseLoads, exercisesDone, trained, weeklyCounts, type ProgressSession } from '../progress'
 import { dayKey, fromKey } from '../../../utils/dates'
 import LoadingSkeleton from '../../../components/LoadingSkeleton'
@@ -137,10 +140,18 @@ export default function ProgresoAlumnoPage() {
   const { id = '' } = useParams()
   const navigate = useNavigate()
   const [resetting, setResetting] = useState(false)
+  const { mutate: markSeen } = useMarkClientSeen()
 
   const { data: client, isLoading: loadingClient, error: clientError, refetch } = useClient(id)
   const { data: sessions = [], isLoading: loadingSessions } = useClientSessions(id)
   const { data: weights = [], isLoading: loadingWeights } = useClientWeights(id)
+  const { data: bodyWeights = [] } = useBodyWeights(id)
+
+  // Opening the page of a student who signed up alone takes the "new" mark off
+  const isNew = client?.nuevo
+  useEffect(() => {
+    if (isNew) markSeen(id)
+  }, [isNew, id, markSeen])
 
   if (loadingClient) {
     return (
@@ -171,6 +182,19 @@ export default function ProgresoAlumnoPage() {
   const shown = trainedSessions.slice(0, 30)
   const unanswered = shown.filter(s => s.notes && !s.respuesta).length
 
+  // What the student told about themselves, and their latest weight
+  const lastBody = bodyWeights[bodyWeights.length - 1]
+  const currentKg = lastBody?.kg ?? (client.peso_inicial != null ? Number(client.peso_inicial) : null)
+  const facts = [
+    client.fecha_nacimiento && `${ageFrom(client.fecha_nacimiento)} años`,
+    client.altura != null && `${Number(client.altura).toLocaleString('es-AR')} cm`,
+    currentKg != null && formatKg(currentKg),
+    client.grasa_corporal != null && `${Number(client.grasa_corporal).toLocaleString('es-AR')}% de grasa`,
+    client.telefono,
+  ].filter(Boolean) as string[]
+  const bodyChange = weightChange(bodyWeights)
+  const recentBody = [...bodyWeights].reverse().slice(0, 8)
+
   return (
     <div className="progreso">
       <header className="page-header">
@@ -181,6 +205,7 @@ export default function ProgresoAlumnoPage() {
           </button>
           <h1 className="page-header__title">{client.nombre} {client.apellido}</h1>
           {client.objetivo && <p className="page-header__sub">{client.objetivo}</p>}
+          {facts.length > 0 && <p className="progreso__facts">{facts.join(' · ')}</p>}
         </div>
         <div className="progreso__actions">
           {client.user_id && (
@@ -353,6 +378,43 @@ export default function ProgresoAlumnoPage() {
                       <td className={change > 0 ? 'progreso-cargas__up' : change < 0 ? 'progreso-cargas__down' : undefined}>
                         {change === 0 ? 'Igual' : `${change > 0 ? '+' : '−'}${formatKg(Math.abs(change))}`}
                       </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          )}
+        </section>
+
+        <section className="sheet" aria-labelledby="progreso-peso">
+          <div className="sheet__head">
+            <h2 id="progreso-peso" className="sheet__title">Peso corporal</h2>
+            {bodyChange != null && bodyChange !== 0 && (
+              <span className="progreso__count">
+                {bodyChange > 0 ? '+' : '−'}{formatKg(Math.abs(bodyChange))} desde el {shortDate(bodyWeights[0].fecha)}
+              </span>
+            )}
+          </div>
+          {recentBody.length === 0 ? (
+            <p className="progreso__empty">Aparece cuando el alumno cargue su peso desde su app.</p>
+          ) : (
+            <table className="hoja progreso-cargas">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Peso</th>
+                  <th>Cambio</th>
+                </tr>
+              </thead>
+              <tbody>
+                {recentBody.map((w, i) => {
+                  const previous = recentBody[i + 1]
+                  const diff = previous ? Math.round((w.kg - previous.kg) * 10) / 10 : null
+                  return (
+                    <tr key={w.fecha}>
+                      <td>{shortDate(w.fecha)}</td>
+                      <td>{formatKg(w.kg)}</td>
+                      <td>{diff == null ? '' : diff === 0 ? 'Igual' : `${diff > 0 ? '+' : '−'}${formatKg(Math.abs(diff))}`}</td>
                     </tr>
                   )
                 })}

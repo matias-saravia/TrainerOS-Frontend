@@ -90,3 +90,4 @@
 /* Password reset: a confirmation in place, under the header */
 .progreso-reset { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px; }
 .progreso-reset p { max-width: 70ch; }
+.progreso__facts { margin-top: 4px; font-size: 15px; font-weight: 600; color: var(--color-midnight-blue); }

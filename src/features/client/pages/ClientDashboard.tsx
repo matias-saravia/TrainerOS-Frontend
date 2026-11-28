@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronRight, LogOut, MessageSquare, X } from 'lucide-react'
+import { Check, ChevronRight, MessageSquare, X } from 'lucide-react'
 import {
   countRoutineExercises,
   useClientAssignedRoutines,
@@ -13,6 +13,8 @@ import { useStudentArea } from '../hooks/useStudentArea'
 import { useAuth } from '../../auth'
 import ErrorState from '../../../components/ErrorState'
 import { dayKey, fromKey, plainText } from '../../../utils/dates'
+import { WEEK_DAYS } from '../../../utils/days'
+import { routinesByWeekday, weekStreak } from '../studentProgress'
 import './ClientDashboard.css'
 
 function describeDay(key: string): string {
@@ -146,6 +148,10 @@ export default function ClientDashboard() {
   const featuredDoneToday = featuredLast?.fecha === todayKey && !featuredOpen
   const featuredCount = featured?.routines ? countRoutineExercises(featured.routines) : 0
 
+  // What each weekday holds, from the days written on each routine
+  const plan = routinesByWeekday(routines.map(ar => ({ nombre: ar.routines!.nombre, dia: ar.routines!.dia })))
+  const streak = weekStreak(sessions.filter(hasProgress).map(s => s.fecha), today)
+
   // Monday to Sunday of this week
   const monday = new Date(today)
   monday.setDate(today.getDate() - ((today.getDay() + 6) % 7))
@@ -160,8 +166,11 @@ export default function ClientDashboard() {
       trained: sessions.some(s => s.fecha === key && hasProgress(s)),
       isToday: key === todayKey,
       isFuture: key > todayKey,
+      planned: plan[i],
+      name: WEEK_DAYS[i],
     }
   })
+  const plannedDays = week.filter(d => d.planned.length > 0)
   const trainedThisWeek = week.filter(d => d.trained).length
   const history = sessions.filter(hasProgress).slice(0, 6)
 
@@ -188,17 +197,6 @@ export default function ClientDashboard() {
           <p className="cd-header__greeting">{greeting()},</p>
           <h1 className="cd-header__name">{dbClient.nombre}</h1>
         </div>
-        {!isPreview && (
-          <button
-            type="button"
-            className="cd-icon-btn"
-            onClick={() => signOut()}
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
-          >
-            <LogOut size={20} strokeWidth={1.5} />
-          </button>
-        )}
       </header>
 
       {finishedName && (
@@ -282,14 +280,15 @@ export default function ClientDashboard() {
             {trainedThisWeek === 0
               ? 'Sin entrenamientos todavía'
               : `${trainedThisWeek} ${trainedThisWeek === 1 ? 'día entrenado' : 'días entrenados'}`}
+            {streak >= 2 && <span className="cd-week__streak">{streak} semanas seguidas</span>}
           </p>
         </div>
         <ol className="cd-week__days">
           {week.map(d => (
             <li
               key={d.key}
-              className={`cd-day${d.trained ? ' cd-day--trained' : ''}${d.isToday ? ' cd-day--today' : ''}${d.isFuture ? ' cd-day--future' : ''}`}
-              aria-label={`${fromKey(d.key).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })}${d.trained ? ', entrenaste' : ''}${d.isToday ? ', hoy' : ''}`}
+              className={`cd-day${d.trained ? ' cd-day--trained' : ''}${d.isToday ? ' cd-day--today' : ''}${d.isFuture ? ' cd-day--future' : ''}${d.planned.length ? ' cd-day--planned' : ''}`}
+              aria-label={`${fromKey(d.key).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })}${d.trained ? ', entrenaste' : ''}${d.isToday ? ', hoy' : ''}${d.planned.length ? `, toca ${d.planned.join(' y ')}` : ''}`}
             >
               <span className="cd-day__letter" aria-hidden="true">{d.letter}</span>
               <span className="cd-day__num" aria-hidden="true">{d.day}</span>
@@ -297,6 +296,24 @@ export default function ClientDashboard() {
             </li>
           ))}
         </ol>
+
+        {plannedDays.length > 0 && (
+          <ul className="cd-plan" aria-label="Tu plan de la semana">
+            {plannedDays.map(d => (
+              <li key={d.key} className={`cd-plan__row${d.isToday ? ' cd-plan__row--today' : ''}`}>
+                <span className="cd-plan__day">{d.isToday ? 'Hoy' : d.name}</span>
+                <span className="cd-plan__routine">{d.planned.join(' + ')}</span>
+                <span className="cd-plan__state">
+                  {d.trained ? (
+                    <>
+                      <Check size={15} strokeWidth={3} aria-hidden="true" /> Hecho
+                    </>
+                  ) : d.isToday ? 'Te toca' : d.isFuture ? '' : 'Sin entrenar'}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="cd-program" aria-label={`Semana ${dbClient.semana_actual} de ${dbClient.total_semanas}`}>
           <p className="cd-program__label">

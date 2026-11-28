@@ -1,4 +1,5 @@
 import { setRememberSession, supabase } from '../../../lib/supabase'
+import { dayKey } from '../../../utils/dates'
 import type { Tables } from '../../../lib/supabase'
 
 export type ProfileRow = Tables<'profiles'>
@@ -72,7 +73,50 @@ export async function getTrainerPublic(slug: string) {
   return data?.[0] ?? null
 }
 
-export type ClientAccessStatus = 'create_password' | 'password' | 'email_sent' | 'not_found' | 'rate_limited'
+export type ClientAccessStatus =
+  | 'create_password'
+  | 'password'
+  | 'register'
+  | 'trainer_account'
+  | 'email_sent'
+  | 'not_found'
+  | 'rate_limited'
+
+/** What a student fills in when signing up from the trainer's link. */
+export interface ClientSignup {
+  nombre: string
+  apellido: string
+  telefono: string
+  fecha_nacimiento: string
+  peso: number
+  altura: number
+  grasa_corporal: number | null
+}
+
+/**
+ * Signs up a student from the trainer's link and signs them in.
+ * 'exists' means the email already has an account or is on the list: the
+ * student goes back to the normal entry.
+ */
+export async function registerClient(
+  slug: string,
+  email: string,
+  password: string,
+  datos: ClientSignup,
+  remember: boolean,
+): Promise<'ok' | 'exists' | 'not_found' | 'rate_limited'> {
+  const { data, error } = await supabase.functions.invoke('request-client-access', {
+    body: { slug, email: email.trim().toLowerCase(), action: 'register', password, datos, hoy: dayKey(new Date()) },
+  })
+  if (error) {
+    if (isRateLimited(error)) return 'rate_limited'
+    throw error
+  }
+  if (data.status !== 'ok') return data.status
+
+  await signInClient(email, password, remember)
+  return 'ok'
+}
 
 const isRateLimited = (error: unknown) => (error as { context?: Response }).context?.status === 429
 
