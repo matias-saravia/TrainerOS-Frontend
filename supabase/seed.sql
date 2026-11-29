@@ -52,7 +52,8 @@ VALUES
     '', 35, 3),
   ('10000000-0000-0000-0000-000000000010', NULL, 'Extensión de Tríceps en Polea', 'Tríceps', ARRAY[]::muscle_group[], 'Principiante',
     ARRAY['Mantén los codos fijos cerca del cuerpo.', 'Extiende completamente los brazos sin mover los hombros.', 'Regresa de forma controlada sin dejar caer el peso.'],
-    '', 30, 3);
+    '', 30, 3)
+ON CONFLICT (id) DO NOTHING;
 
 END $$;
 
