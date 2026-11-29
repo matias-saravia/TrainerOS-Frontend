@@ -11,3 +11,15 @@
 .vista-alumno__item { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 12px 0; border-bottom: 1px solid var(--navy-rule); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; }
 .vista-alumno__item:hover { color: var(--color-marker); }
 .vista-alumno__back { color: var(--on-navy-2); }
+
+/* Tabs at the bottom, in thumb reach; hidden during a session */
+.client-layout--tabs { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+.client-tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--navy-rule); background: var(--color-deep-navy); }
+.client-tabs__item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; color: var(--on-navy-2); font-size: 13px; font-weight: 700; text-decoration: none; }
+.client-tabs__item:hover { color: #fff; }
+.client-tabs__item--active { color: #fff; }
+.client-tabs__item--active svg { color: var(--color-marker); }
+.client-tabs__item:focus-visible { outline: 2px solid var(--color-marker); outline-offset: -4px; }
+@media (min-width: 700px) {
+  .client-tabs { left: 50%; right: auto; width: 640px; transform: translateX(-50%); border: 1px solid var(--navy-rule); border-bottom: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+}

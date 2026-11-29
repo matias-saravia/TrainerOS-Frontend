@@ -78,7 +78,7 @@ function RutinasList() {
           <thead>
             <tr>
               <th>Rutina</th>
-              <th>Día</th>
+              <th>Días</th>
               <th>Descripción</th>
               <th className="hoja__end">Acciones</th>
             </tr>

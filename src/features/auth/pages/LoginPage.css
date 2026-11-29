@@ -19,7 +19,10 @@
 /* ── Form side ───────────────────────────────────────────── */
 .auth-terminal { display: flex; align-items: center; justify-content: center; padding: 32px 20px; }
 .auth-card { display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 420px; }
-.auth-card__mobile-logo { color: var(--color-midnight-blue); }
+.auth-card__mobile-logo { align-self: flex-start; color: var(--color-midnight-blue); text-decoration: none; }
+/* The logo goes back to the landing */
+.auth-home { display: inline-flex; align-self: flex-start; min-height: 44px; align-items: center; color: inherit; text-decoration: none; }
+.auth-home:focus-visible, .auth-card__mobile-logo:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 
 .auth-switcher { display: flex; gap: 20px; border-bottom: 1px solid var(--color-ivory); }
 .auth-switcher__btn { margin-bottom: -1px; padding: 8px 0; border: 0; border-bottom: 2px solid transparent; background: none; font-size: 15px; font-weight: 600; color: var(--color-dusty-blue); cursor: pointer; }
@@ -87,3 +90,26 @@
 .auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: var(--color-rule); }
 .auth-legal { margin-top: 12px; font-size: 13px; line-height: 1.5; color: var(--color-on-surface-var); }
 .auth-legal a { color: var(--color-midnight-blue); font-weight: 600; text-underline-offset: 3px; }
+
+/* Student access: the email being used, with a way back to change it */
+.auth-access-email { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding: 2px 14px; border: 1px solid var(--color-rule); border-radius: var(--radius-md); background: var(--color-surface-low); }
+.auth-access-email span { min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--color-midnight-blue); }
+.auth-access-email .auth-text-btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.auth-access-forgot { padding: 10px 14px; border-radius: var(--radius-md); background: var(--color-surface-low); font-size: 14px; color: var(--color-on-surface); }
+.auth-field-hint { font-size: 13px; color: var(--color-on-surface-var); }
+.auth-label-group .auth-text-btn { min-height: 44px; }
+.auth-password-toggle { align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+.auth-remember { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding-top: 4px; cursor: pointer; }
+.auth-remember input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--color-midnight-blue); cursor: pointer; }
+.auth-remember span { display: flex; flex-direction: column; gap: 2px; font-size: 15px; font-weight: 600; color: var(--color-midnight-blue); }
+.auth-remember small { font-size: 13px; font-weight: 400; color: var(--color-on-surface-var); }
+
+/* Student sign-up: the form in three short groups */
+.auth-fieldset { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.auth-fieldset + .auth-fieldset { padding-top: 14px; border-top: 1px solid var(--color-rule); }
+.auth-legend { margin-bottom: 2px; padding: 0; font-family: var(--font-display); font-size: 22px; font-weight: 800; line-height: 1; text-transform: uppercase; color: var(--color-midnight-blue); }
+.auth-input[type='date'] { min-height: 44px; }
+@media (max-width: 420px) {
+  .auth-form__row--measures { grid-template-columns: 1fr 1fr; }
+}
+.auth-confirm__back { align-self: center; min-height: 44px; }

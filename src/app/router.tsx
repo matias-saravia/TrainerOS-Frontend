@@ -19,6 +19,8 @@ const VistaAlumnoPage = lazy(() => import('../features/admin/pages/VistaAlumnoPa
 const ClientLayout = lazy(() => import('../features/client/components/ClientLayout'))
 const ClientDashboard = lazy(() => import('../features/client/pages/ClientDashboard'))
 const WorkoutSessionPage = lazy(() => import('../features/client/pages/WorkoutSessionPage'))
+const StudentProgressPage = lazy(() => import('../features/client/pages/StudentProgressPage'))
+const StudentProfilePage = lazy(() => import('../features/client/pages/StudentProfilePage'))
 const ExerciseDetailPage = lazy(() => import('../features/client/pages/ExerciseDetailPage'))
 
 const router = createBrowserRouter([
@@ -79,6 +81,8 @@ const router = createBrowserRouter([
     ),
     children: [
       { index: true, element: <ClientDashboard /> },
+      { path: 'progreso', element: <StudentProgressPage /> },
+      { path: 'perfil', element: <StudentProfilePage /> },
       { path: 'sesion/:sesionId', element: <WorkoutSessionPage /> },
       { path: 'sesion/:sesionId/ejercicio/:ejercicioId', element: <ExerciseDetailPage /> },
       // Old /alumno/:clienteId links show no data: they fall back to the login
@@ -96,6 +100,8 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <VistaAlumnoPage /> },
       { path: ':clienteId', element: <ClientDashboard /> },
+      { path: ':clienteId/progreso', element: <StudentProgressPage /> },
+      { path: ':clienteId/perfil', element: <StudentProfilePage /> },
       { path: ':clienteId/sesion/:sesionId', element: <WorkoutSessionPage /> },
       { path: ':clienteId/sesion/:sesionId/ejercicio/:ejercicioId', element: <ExerciseDetailPage /> },
     ],

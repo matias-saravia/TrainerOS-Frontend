@@ -4,7 +4,8 @@ import Logo from '../../components/Logo'
 import './LegalPage.css'
 
 const CONTACT = 'tucoding15@gmail.com'
-const UPDATED = '7 de noviembre de 2026'
+const UPDATED = '28 de noviembre de 2026'
+const YEAR = new Date().getFullYear()
 
 type LegalDoc = 'privacidad' | 'terminos'
 
@@ -44,11 +45,12 @@ function Privacy() {
       <Section title="Quién decide sobre cada dato">
         <p>
           Los datos de la cuenta de un entrenador los administramos nosotros, como responsables. Los datos de cada
-          alumno los carga su entrenador: él decide qué cargar y para qué, y nosotros los guardamos y procesamos por
-          su cuenta, solo para que la aplicación funcione.
+          alumno son para su entrenador: los carga él o el propio alumno, el entrenador decide para qué los usa, y
+          nosotros los guardamos y procesamos por su cuenta, solo para que la aplicación funcione.
         </p>
         <p>
-          Si sos alumno y querés saber qué datos tuyos cargó tu entrenador, podés pedírselo a él o escribirnos.
+          Si sos alumno, ves y corregís tus datos en tu perfil. Para saber qué más cargó tu entrenador, podés
+          pedírselo a él o escribirnos.
         </p>
       </Section>
 
@@ -70,7 +72,11 @@ function Privacy() {
             medidas (peso, altura, grasa corporal), historial médico, consideraciones y el estado de tus pagos con
             él.
           </li>
-          <li>Lo que registrás vos: las sesiones, las series que completás y las cargas que usás.</li>
+          <li>
+            Lo que cargás vos al registrarte o en tu perfil: nombre, apellido, fecha de nacimiento, teléfono, peso,
+            altura y, si querés, tu porcentaje de grasa corporal. Los ve tu entrenador.
+          </li>
+          <li>Lo que registrás al entrenar: las sesiones, las series que completás, las cargas y tu peso corporal.</li>
         </ul>
         <h3>Datos técnicos</h3>
         <ul>
@@ -154,8 +160,9 @@ function Privacy() {
       <Section title="Seguridad">
         <p>
           Las conexiones viajan cifradas, las contraseñas se guardan cifradas y la base de datos impide que un
-          entrenador vea los datos de otro. El acceso de alumnos no usa contraseña: entra quien conoce el link del
-          entrenador y el correo cargado. Por eso conviene no compartir ese correo.
+          entrenador vea los datos de otro. Los alumnos entran con su correo y su contraseña. Hasta que un alumno
+          cargado por su entrenador crea la suya, la puede crear quien conozca el link y ese correo; por eso conviene
+          entrar apenas el entrenador te pasa el link.
         </p>
         <p>
           Ningún sistema es completamente seguro. Si ocurriera un incidente que afecte tus datos, te vamos a avisar.
@@ -199,8 +206,9 @@ function Terms() {
           <li>Para tener una cuenta de entrenador tenés que ser mayor de 18 años y usar datos reales.</li>
           <li>Cuidá tu contraseña. Lo que se haga con tu cuenta es tu responsabilidad.</li>
           <li>
-            Los alumnos entran sin contraseña, con el link de su entrenador y el correo que él cargó. Cualquiera que
-            conozca los dos puede entrar a esa cuenta de alumno.
+            Los alumnos entran con el link de su entrenador, el correo que él cargó y una contraseña que crean la
+            primera vez. Hasta que el alumno la crea, cualquiera que conozca el link y el correo podría crearla en su
+            lugar; si pasa, el entrenador la restablece desde su panel y el alumno crea una nueva.
           </li>
         </ul>
       </Section>
@@ -240,6 +248,14 @@ function Terms() {
         <p>
           Las rutinas, ejercicios y datos que cargás siguen siendo tuyos. Solo los guardamos y los mostramos para que
           la aplicación funcione. Los videos de YouTube o Vimeo se rigen por las condiciones de esas plataformas.
+        </p>
+      </Section>
+
+      <Section title="Propiedad de TrainerOS">
+        <p>
+          El código, el diseño, el nombre y el logo de TrainerOS son de Tucoding y están protegidos por la Ley 11.723 de
+          Propiedad Intelectual. Podés usar la aplicación para tu trabajo, pero no copiarla, revenderla ni usar su
+          nombre o su logo sin nuestro permiso.
         </p>
       </Section>
 
@@ -310,6 +326,7 @@ export default function LegalPage({ doc }: { doc: LegalDoc }) {
       <footer className="legal__foot">
         <Link to={`/${other}`}>{TITLES[other]}</Link>
         <Link to="/">Volver al inicio</Link>
+        <p className="legal__copy">© {YEAR} Tucoding. Todos los derechos reservados.</p>
       </footer>
     </div>
   )

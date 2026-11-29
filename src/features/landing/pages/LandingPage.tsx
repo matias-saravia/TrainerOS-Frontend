@@ -1,9 +1,11 @@
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check } from 'lucide-react'
 import Logo from '../../../components/Logo'
 import './LandingPage.css'
 
 const SIGN_UP = '/login?modo=registro'
+const YEAR = new Date().getFullYear()
 
 const sample = [
   { serie: 1, ejercicio: 'Sentadilla', reps: '8', carga: '60 kg' },
@@ -14,9 +16,9 @@ const sample = [
 
 const steps = [
   { title: 'Armá la rutina', text: 'Bloques, series, repeticiones y descanso, con tus propios ejercicios y videos.' },
-  { title: 'Cargá a tu alumno', text: 'Nombre y correo. Le asignás las rutinas que le tocan.' },
   { title: 'Pasale tu link', text: 'Tenés una página de acceso propia, con tu nombre. Es la misma para todos tus alumnos.' },
-  { title: 'Pone su correo y entrena', text: 'Sin contraseña y sin instalar nada. Cae directo en sus rutinas y registra cada serie.' },
+  { title: 'Se registra solo', text: 'Pone su correo, carga sus datos y medidas, y crea su contraseña. Si preferís, lo cargás vos.' },
+  { title: 'Le asignás rutinas y entrena', text: 'Sin instalar nada: abre sus rutinas en el celular y registra cada serie y su peso.' },
 ]
 
 const features = [
@@ -28,17 +30,57 @@ const features = [
   ['Tus datos, separados', 'Cada entrenador ve solo a sus alumnos. Lo controla la base de datos, no un botón.'],
 ]
 
+/** Index for staggering rows when the scroll-driven path is not available */
+const order = (i: number) => ({ '--i': i }) as CSSProperties
+
+/**
+ * Rows are ruled and written as they scroll in. Browsers with scroll-driven
+ * animations do it in CSS; the rest get the same keyframes, started once a row
+ * enters the screen. Content stays visible if none of this runs.
+ */
+function useRowsOnScroll() {
+  const root = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const el = root.current
+    if (!el || CSS.supports('animation-timeline: view()')) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return
+
+    el.classList.add('landing--io')
+    const observer = new IntersectionObserver(
+      entries => entries.forEach(entry => {
+        if (!entry.isIntersecting) return
+        entry.target.classList.add('is-in')
+        observer.unobserve(entry.target)
+      }),
+      { rootMargin: '0px 0px -12% 0px' },
+    )
+    el.querySelectorAll('.landing-rows').forEach(rows => observer.observe(rows))
+    return () => observer.disconnect()
+  }, [])
+
+  return root
+}
+
 export default function LandingPage() {
+  const root = useRowsOnScroll()
+
   return (
-    <div className="landing">
-      <section className="landing-hero">
-        <header className="landing-nav">
+    <div className="landing" ref={root}>
+      <header className="landing-nav">
+        <Link to="/" className="landing-nav__home" aria-label="TrainerOS, inicio">
           <Logo />
-          <nav aria-label="Cuenta">
-            <Link to="/login" className="landing-nav__link">Entrar</Link>
-            <Link to={SIGN_UP} className="landing-nav__link landing-nav__link--strong">Crear cuenta</Link>
-          </nav>
-        </header>
+        </Link>
+        <nav aria-label="Cuenta">
+          <a href="#alumnos" className="landing-nav__link landing-nav__link--student">Soy alumno</a>
+          <Link to="/login" className="landing-nav__link">Entrar</Link>
+          <Link to={SIGN_UP} className="landing-nav__cta">
+            Crear cuenta<span className="landing-nav__cta-extra">gratis</span>
+          </Link>
+        </nav>
+      </header>
+
+      <section className="landing-hero">
 
         <div className="landing-hero__body">
           <h1 className="landing-hero__title"><span>Dejá la planilla.</span> <span>Lo que armás es lo que entrenan.</span></h1>
@@ -64,8 +106,8 @@ export default function LandingPage() {
               <tr><th>Serie</th><th>Ejercicio</th><th>Reps</th><th>Carga</th></tr>
             </thead>
             <tbody>
-              {sample.map(row => (
-                <tr key={row.serie} className={row.now ? 'marker' : undefined}>
+              {sample.map((row, i) => (
+                <tr key={row.serie} className={row.now ? 'marker' : undefined} style={order(i)}>
                   <td>{row.serie}</td>
                   <td>{row.ejercicio}</td>
                   <td>{row.reps}</td>
@@ -79,9 +121,9 @@ export default function LandingPage() {
 
       <section className="landing-section" aria-labelledby="landing-how">
         <h2 id="landing-how" className="landing-section__title">Tu primer alumno entrena hoy</h2>
-        <ol className="landing-steps">
+        <ol className="landing-steps landing-rows">
           {steps.map((step, i) => (
-            <li key={step.title}>
+            <li key={step.title} style={order(i)}>
               <span className="landing-steps__number" aria-hidden="true">{i + 1}</span>
               <div>
                 <h3>{step.title}</h3>
@@ -101,9 +143,9 @@ export default function LandingPage() {
 
       <section className="landing-section landing-section--sheet" aria-labelledby="landing-features">
         <h2 id="landing-features" className="landing-section__title">Lo que trae, sin vueltas</h2>
-        <dl className="landing-features">
-          {features.map(([name, text]) => (
-            <div key={name}>
+        <dl className="landing-features landing-rows">
+          {features.map(([name, text], i) => (
+            <div key={name} style={order(i)}>
               <dt><Check size={18} strokeWidth={2} aria-hidden="true" />{name}</dt>
               <dd>{text}</dd>
             </div>
@@ -122,8 +164,8 @@ export default function LandingPage() {
       <section id="alumnos" className="landing-student" aria-labelledby="landing-student">
         <h2 id="landing-student">¿Te entrena alguien que usa TrainerOS?</h2>
         <p>
-          Pedile a tu entrenador su link. Lo abrís, ponés el correo que le diste y ves tus rutinas.
-          No necesitás crear una cuenta.
+          Pedile a tu entrenador su link. Lo abrís, ponés tu correo y, si es la primera vez, completás tus datos y
+          creás tu contraseña. No hace falta instalar nada.
         </p>
       </section>
 
@@ -138,7 +180,7 @@ export default function LandingPage() {
       <footer className="landing-foot">
         <div>
           <Logo />
-          <p>Hecho por Tucoding.</p>
+          <p>© {YEAR} Tucoding. Todos los derechos reservados.</p>
         </div>
         <nav aria-label="Información legal y contacto">
           <Link to="/privacidad">Política de privacidad</Link>

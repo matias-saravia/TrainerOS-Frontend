@@ -39,7 +39,7 @@ export default function WorkoutSessionPage() {
   const activeIndex = exercises.findIndex(e => e.setsCompletados < e.series)
   const pendingCount = totalCount - completedCount
 
-  const { data: previousWeights = {} } = usePreviousWeights(
+  const { data: earlier } = usePreviousWeights(
     session?.client_id ?? '',
     sesionId,
     exercises.map(e => e.ejercicioId),
@@ -52,9 +52,10 @@ export default function WorkoutSessionPage() {
       { id, kg },
       {
         onSuccess: () => {
-          // No rest after the last set of the whole session
+          // Rest only between sets of the same exercise: after its last set the
+          // student moves on when ready, with no countdown
           const isLastSet = exercise && exercise.setsCompletados + 1 >= exercise.series
-          if (exercise && !(isLastSet && pendingCount <= 1)) restTimer.start(exercise.descanso)
+          if (exercise && !isLastSet) restTimer.start(exercise.descanso)
         },
       },
     )
@@ -175,7 +176,8 @@ export default function WorkoutSessionPage() {
                 readOnly={isFinished}
                 onSetComplete={handleSetComplete}
                 onUndo={handleUndo}
-                previousKg={previousWeights[ex.ejercicioId]}
+                previousKg={earlier?.latest[ex.ejercicioId]}
+                bestKg={earlier?.best[ex.ejercicioId]}
                 saving={logSet.isPending || undoSet.isPending}
                 sesionId={sesionId}
               />

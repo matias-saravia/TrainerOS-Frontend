@@ -8,25 +8,57 @@ import {
   makeBlockLabel,
 } from '../api/workouts.api'
 
+/** The weekday being edited (0 = Monday), or null for a routine without days. */
+export type BuilderDay = number | null
+
 interface UseRoutineBuilderReturn {
   routineName: string
   setRoutineName: (name: string) => void
+  /** Blocks of the day being edited */
   blocks: Block[]
+  /** Every block of the routine, all days */
+  allBlocks: Block[]
+  day: BuilderDay
+  setDay: (day: BuilderDay) => void
+  /** Weekdays that have at least one block */
+  daysWithBlocks: number[]
   addBlock: (exercise: Tables<'exercises'>, type?: BlockType) => void
   addExerciseToBlock: (blockId: string, exercise: Tables<'exercises'>) => void
   loadBlocks: (blocks: Block[]) => void
   removeBlock: (blockId: string) => void
   removeExerciseFromBlock: (blockId: string, exerciseId: string) => void
   updateSetsReps: (blockId: string, exerciseId: string, sets: number, reps: string) => void
-  convertToSuperset: (blockId: string) => void
+  /** Moves a block within the day being edited */
   moveBlock: (fromIndex: number, toIndex: number) => void
+  /** Exercises and minutes of the day being edited */
   totalExercises: number
   estimatedMinutes: number
+  /** Exercises of the whole routine */
+  routineExercises: number
 }
 
-export function useRoutineBuilder(initialName = ''): UseRoutineBuilderReturn {
+const sameDay = (block: Block, day: BuilderDay) => (block.dia ?? null) === day
+
+/** Letters restart on each day: Monday has A, B; Wednesday has A, B again. */
+function relabel(blocks: Block[]): Block[] {
+  const counts = new Map<BuilderDay, number>()
+  return blocks.map(b => {
+    const key = b.dia ?? null
+    const index = counts.get(key) ?? 0
+    counts.set(key, index + 1)
+    return { ...b, label: makeBlockLabel(index) }
+  })
+}
+
+const minutesFor = (blocks: Block[]) => {
+  const exercises = blocks.reduce((sum, b) => sum + b.exercises.length, 0)
+  return exercises * 4 + blocks.length * 2
+}
+
+export function useRoutineBuilder(initialName = '', initialDay: BuilderDay = null): UseRoutineBuilderReturn {
   const [routineName, setRoutineName] = useState(initialName)
-  const [blocks, setBlocks] = useState<Block[]>([])
+  const [allBlocks, setAllBlocks] = useState<Block[]>([])
+  const [day, setDay] = useState<BuilderDay>(initialDay)
 
   const makeBlockExercise = (exercise: Tables<'exercises'>): BlockExercise => ({
     id: makeId(),
@@ -38,116 +70,81 @@ export function useRoutineBuilder(initialName = ''): UseRoutineBuilderReturn {
   })
 
   // Replace the canvas with a routine being edited
-  const loadBlocks = useCallback((loaded: Block[]) => setBlocks(loaded), [])
+  const loadBlocks = useCallback((loaded: Block[]) => setAllBlocks(relabel(loaded)), [])
 
-  // Add a new standalone block with one exercise
+  // Add a new block with one exercise, on the day being edited
   const addBlock = useCallback((exercise: Tables<'exercises'>, type: BlockType = 'single') => {
-    setBlocks(prev => {
-      const label = makeBlockLabel(prev.length)
-      const newBlock: Block = {
-        id: makeId(),
-        label,
-        type,
-        exercises: [makeBlockExercise(exercise)],
-      }
-      return [...prev, newBlock]
-    })
-  }, [])
+    setAllBlocks(prev =>
+      relabel([...prev, { id: makeId(), label: '', type, dia: day, exercises: [makeBlockExercise(exercise)] }]),
+    )
+  }, [day])
 
   // Add exercise to existing block (turns it into a superset)
   const addExerciseToBlock = useCallback((blockId: string, exercise: Tables<'exercises'>) => {
-    setBlocks(prev =>
-      prev.map(b => {
-        if (b.id !== blockId) return b
-        const updated: Block = {
-          ...b,
-          type: 'superset',
-          exercises: [...b.exercises, makeBlockExercise(exercise)],
-        }
-        return updated
-      })
+    setAllBlocks(prev =>
+      prev.map(b => (b.id === blockId ? { ...b, type: 'superset', exercises: [...b.exercises, makeBlockExercise(exercise)] } : b)),
     )
   }, [])
 
-  // Remove entire block
   const removeBlock = useCallback((blockId: string) => {
-    setBlocks(prev => {
-      const filtered = prev.filter(b => b.id !== blockId)
-      // Relabel remaining blocks
-      return filtered.map((b, i) => ({ ...b, label: makeBlockLabel(i) }))
-    })
+    setAllBlocks(prev => relabel(prev.filter(b => b.id !== blockId)))
   }, [])
 
-  // Remove exercise from block; if last exercise → remove block
+  // Remove exercise from block; if it was the last one, the block goes too
   const removeExerciseFromBlock = useCallback((blockId: string, exerciseId: string) => {
-    setBlocks(prev => {
-      return prev
-        .map(b => {
-          if (b.id !== blockId) return b
+    setAllBlocks(prev =>
+      relabel(
+        prev.flatMap(b => {
+          if (b.id !== blockId) return [b]
           const remaining = b.exercises.filter(e => e.id !== exerciseId)
-          if (remaining.length === 0) return null // mark for removal
-          return {
-            ...b,
-            type: remaining.length === 1 ? 'single' : b.type,
-            exercises: remaining,
-          } as Block
-        })
-        .filter((b): b is Block => b !== null)
-        .map((b, i) => ({ ...b, label: makeBlockLabel(i) }))
-    })
-  }, [])
-
-  // Update sets/reps
-  const updateSetsReps = useCallback(
-    (blockId: string, exerciseId: string, sets: number, reps: string) => {
-      setBlocks(prev =>
-        prev.map(b => {
-          if (b.id !== blockId) return b
-          return {
-            ...b,
-            exercises: b.exercises.map(e =>
-              e.id === exerciseId ? { ...e, sets, reps } : e
-            ),
-          }
-        })
-      )
-    },
-    []
-  )
-
-  // Explicitly convert single block to superset label
-  const convertToSuperset = useCallback((blockId: string) => {
-    setBlocks(prev =>
-      prev.map(b => (b.id === blockId ? { ...b, type: 'superset' } : b))
+          if (remaining.length === 0) return []
+          return [{ ...b, type: remaining.length === 1 ? 'single' : b.type, exercises: remaining }]
+        }),
+      ),
     )
   }, [])
 
-  // Reorder blocks (for drag-and-drop)
-  const moveBlock = useCallback((fromIndex: number, toIndex: number) => {
-    setBlocks(prev => {
-      const arr = [...prev]
-      const [moved] = arr.splice(fromIndex, 1)
-      arr.splice(toIndex, 0, moved)
-      return arr.map((b, i) => ({ ...b, label: makeBlockLabel(i) }))
-    })
+  const updateSetsReps = useCallback((blockId: string, exerciseId: string, sets: number, reps: string) => {
+    setAllBlocks(prev =>
+      prev.map(b =>
+        b.id === blockId ? { ...b, exercises: b.exercises.map(e => (e.id === exerciseId ? { ...e, sets, reps } : e)) } : b,
+      ),
+    )
   }, [])
 
-  const totalExercises = blocks.reduce((sum, b) => sum + b.exercises.length, 0)
-  const estimatedMinutes = totalExercises * 4 + blocks.length * 2
+  // Reorder within the day: the indexes are positions in that day's list
+  const moveBlock = useCallback((fromIndex: number, toIndex: number) => {
+    setAllBlocks(prev => {
+      const positions = prev.flatMap((b, i) => (sameDay(b, day) ? [i] : []))
+      const from = positions[fromIndex]
+      const to = positions[toIndex]
+      if (from == null || to == null) return prev
+      const arr = [...prev]
+      ;[arr[from], arr[to]] = [arr[to], arr[from]]
+      return relabel(arr)
+    })
+  }, [day])
+
+  const blocks = allBlocks.filter(b => sameDay(b, day))
+  const daysWithBlocks = [...new Set(allBlocks.flatMap(b => (b.dia == null ? [] : [b.dia])))].sort((a, b) => a - b)
 
   return {
     routineName,
     setRoutineName,
     blocks,
+    allBlocks,
+    day,
+    setDay,
+    daysWithBlocks,
     addBlock,
     addExerciseToBlock,
     loadBlocks,
     removeBlock,
     removeExerciseFromBlock,
     updateSetsReps,
-    convertToSuperset,
     moveBlock,
-    totalExercises,
-    estimatedMinutes,
+    totalExercises: blocks.reduce((sum, b) => sum + b.exercises.length, 0),
+    estimatedMinutes: minutesFor(blocks),
+    routineExercises: allBlocks.reduce((sum, b) => sum + b.exercises.length, 0),
   }
 }

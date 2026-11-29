@@ -14,6 +14,8 @@ interface ExerciseSessionCardProps {
   onSetComplete: (exerciseId: string, kg?: number) => void
   onUndo?: (exerciseId: string) => void
   previousKg?: number
+  /** Heaviest weight in earlier sessions, to spot a new record */
+  bestKg?: number
   saving?: boolean
   sesionId: string
   readOnly?: boolean
@@ -29,6 +31,7 @@ export default function ExerciseSessionCard({
   readOnly = false,
   isActive = false,
   previousKg,
+  bestKg,
   saving = false,
 }: ExerciseSessionCardProps) {
   const navigate = useNavigate()
@@ -42,7 +45,7 @@ export default function ExerciseSessionCard({
   const isExternal = video.type === 'unsupported' && Boolean(video.rawUrl)
 
   const handleOpenDetail = () => {
-    navigate(`${basePath}/sesion/${sesionId}/ejercicio/${exercise.id}`)
+    navigate(`${basePath}/sesion/${sesionId}/ejercicio/${exercise.id}${window.location.search}`)
   }
 
   const handleTogglePlay = () => {
@@ -176,6 +179,7 @@ export default function ExerciseSessionCard({
             targetKg={exercise.pesoObjetivo}
             lastKg={exercise.pesoRegistrado}
             previousKg={previousKg}
+            bestKg={bestKg}
             setsTotal={exercise.series}
             setsCompleted={exercise.setsCompletados}
             onSetComplete={kg => onSetComplete(exercise.id, kg)}

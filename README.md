@@ -1,6 +1,6 @@
 # TrainerOS
 
-Aplicación web gratuita para entrenadores personales y sus alumnos. Permite a los entrenadores gestionar clientes, diseñar rutinas de entrenamiento, administrar su banco de ejercicios y llevar un libro diario de finanzas desde el escritorio, mientras cada alumno consulta su programa y registra sus series, cargas y progreso desde el celular en el gimnasio.
+Aplicación web gratuita para entrenadores personales y sus alumnos. Permite a los entrenadores gestionar clientes, diseñar planes semanales y rutinas de entrenamiento, administrar su banco de ejercicios y llevar un libro diario de finanzas desde el escritorio, mientras cada alumno consulta su programa y registra sus series, cargas y progreso desde el celular en el gimnasio.
 
 ---
 
@@ -22,28 +22,29 @@ Aplicación web gratuita para entrenadores personales y sus alumnos. Permite a l
 ## Características principales
 
 ### Panel del entrenador (`/admin`)
-- **Dashboard operativo:** vista general del estado de los alumnos, sesiones recientes y alertas de seguimiento.
-- **Gestión de alumnos:** alta, edición, asignación de rutinas, seguimiento de evolución de cargas, historial de sesiones y registro de peso corporal.
-- **Constructor de rutinas:** creación y edición de programas organizados por días, bloques y ejercicios, con series, repeticiones y cargas objetivo.
-- **Banco de ejercicios:** catálogo propio de ejercicios clasificados por grupo muscular, con instrucciones técnicas y soporte para videos demostrativos.
+- **Dashboard operativo:** vista general del estado de los alumnos, sesiones recientes, respuestas a feedbacks y alertas de seguimiento.
+- **Gestión de alumnos:** alta, edición, asignación de planes semanales y rutinas, seguimiento de evolución de cargas, historial de sesiones, registro de peso corporal y restablecimiento de acceso.
+- **Constructor de rutinas y planes semanales:** creación y edición de programas organizados por días de la semana, bloques (simples o superseries) y ejercicios, con series, repeticiones, tempo y descansos.
+- **Banco de ejercicios:** catálogo con 50 ejercicios precargados más los ejercicios personalizados de cada entrenador, clasificados por grupo muscular, dificultad, instrucciones técnicas y soporte para videos demostrativos.
 - **Libro diario de finanzas:** registro manual de entradas y salidas con concepto libre, vinculación opcional con alumnos, resumen mensual y anulación auditada con motivo (los movimientos no se eliminan físicamente).
 - **Vista previa de alumno (`/vista-alumno`):** inspección en tiempo real y en modo de solo lectura de la interfaz exacta que ve cualquiera de sus alumnos.
 
 ### Área del alumno (`/alumno`)
-- **Acceso sin contraseña:** ingreso directo mediante el link único de su entrenador (`/t/:slug`) y su correo electrónico.
-- **Sesión en el gimnasio:** interfaz móvil de alto contraste pensada para usarse con una mano entre series, con controles táctiles amplios (mínimo 44px).
-- **Registro de entrenamiento:** carga rápida de peso y repeticiones por serie, opción para deshacer series registradas, cierre de sesión con feedback de esfuerzo y cierre automático de sesiones antiguas abiertas.
-- **Detalle e historial por ejercicio:** consulta de técnica, video e historial de cargas previas para cada ejercicio de la rutina.
+- **Acceso mediante link del entrenador:** ingreso desde el link único de su entrenador (`/t/:slug`) con correo electrónico y creación de contraseña en la primera visita (o autogestión de alta desde el link).
+- **Sesión en el gimnasio:** interfaz móvil de alto contraste pensada para usarse con una mano entre series, con controles táctiles amplios (mínimo 44px) y rutina sugerida según el día de la semana.
+- **Registro de entrenamiento:** carga rápida de peso y repeticiones por serie, opción para deshacer series registradas, cierre de sesión con feedback de esfuerzo/comentario y cierre automático de sesiones antiguas abiertas.
+- **Progreso, perfil y detalle por ejercicio:** consulta de técnica, video e historial de cargas previas por ejercicio, vista de evolución general (`/alumno/progreso`) y gestión de perfil y peso corporal (`/alumno/perfil`).
 
 ---
 
 ## Modelo de acceso y seguridad
 
 - **Entrenador:** se registra e inicia sesión con correo y contraseña (o con Google OAuth si está habilitado) en `/login`. Al crear su cuenta recibe un link propio con formato `/t/su-nombre`.
-- **Alumno:** el entrenador lo da de alta con su correo electrónico y le comparte su link `/t/su-nombre`. El alumno abre el link, ingresa su correo y accede directamente a sus rutinas sin necesidad de recordar una contraseña.
-  - Si el correo no fue cargado por ese entrenador, el acceso es rechazado.
-  - Si el correo pertenece además a una cuenta de entrenador o está vinculado a más de un entrenador, el sistema envía un enlace de acceso por correo electrónico para validar la identidad.
-- **Vista previa:** el entrenador puede abrir `/vista-alumno/:clienteId` para ver la pantalla de su alumno. Es estrictamente de solo lectura: bloquea la creación de sesiones y el registro de series.
+- **Alumno:** el entrenador lo carga con su correo y le pasa su link `/t/su-nombre` (o el alumno solicita el alta desde ese link). El alumno abre el link, ingresa su correo y en su primera visita crea su contraseña; en adelante entra con ella y puede elegir *"Recordarme"*.
+  - Si el correo no fue cargado ni habilitado por ese entrenador, no entra.
+  - El entrenador puede restablecer el acceso del alumno en cualquier momento desde la ficha del alumno.
+  - Las cuentas de entrenador y los alumnos compartidos con otro entrenador entran con su contraseña o, si no tienen, con un enlace enviado por correo.
+- **Vista previa:** el entrenador puede abrir `/vista-alumno/:clienteId` para ver la pantalla de cualquiera de sus alumnos. Es estrictamente de solo lectura: no crea sesiones ni registra series.
 
 > **Seguridad en base de datos:** todos los permisos de lectura y escritura se aplican en PostgreSQL mediante **Row Level Security (RLS)** y funciones RPC transaccionales. El frontend actúa únicamente como capa de presentación y no como barrera de seguridad.
 
@@ -71,26 +72,27 @@ TrainerOS-Frontend/
 ├── .github/workflows/       # Pipeline de CI (lint, unit tests, build y tests RLS en Supabase)
 ├── docs/                    # Referencias históricas y mockups
 ├── e2e/                     # Pruebas end-to-end con Playwright
-├── public/                  # Recursos estáticos públicos
+├── public/                  # Recursos estáticos públicos e identidad visual
 ├── src/
 │   ├── app/                 # Configuración global del router (router.tsx) y página 404
 │   ├── assets/              # Imágenes y recursos empaquetados
 │   ├── components/          # Componentes UI compartidos (Logo, ConfirmModal, EmptyState, Skeletons)
 │   ├── features/
-│   │   ├── admin/           # Layout del entrenador, dashboard, clientes, rutinas y vista previa
+│   │   ├── admin/           # Layout del entrenador, dashboard, clientes, plan semanal, rutinas y vista previa
 │   │   ├── auth/            # Contexto de sesión, LoginPage, TrainerAccessPage (/t/:slug), ProtectedRoute
-│   │   ├── client/          # Layout del alumno, dashboard, sesión activa, detalle de ejercicio, peso
+│   │   ├── client/          # Layout del alumno, dashboard, sesión activa, progreso, perfil y detalle de ejercicio
 │   │   ├── exercises/       # Banco de ejercicios y formulario de alta/edición
 │   │   ├── finance/         # Libro diario de finanzas, modales de movimiento y cálculos mensuales
-│   │   ├── landing/         # Componentes de portada / redirección inicial
+│   │   ├── landing/         # Página de presentación e inicio
 │   │   ├── legal/           # Páginas de términos y política de privacidad
-│   │   └── workouts/        # API, hooks y componentes de rutinas y sesiones de entrenamiento
+│   │   └── workouts/        # API, hooks y componentes de rutinas, bloques y sesiones de entrenamiento
+│   ├── hooks/               # Hooks globales reutilizables (useMediaQuery)
 │   ├── lib/                 # Cliente de Supabase y fábrica centralizada de query keys
 │   ├── types/               # Tipos TypeScript autogenerados desde el esquema de Supabase
-│   └── utils/               # Utilidades puras (fechas, parseo de videos, links de entrenador)
+│   └── utils/               # Utilidades puras (fechas, días de la semana, parseo de videos, links)
 ├── supabase/
 │   ├── functions/           # Edge Functions (request-client-access)
-│   ├── migrations/          # Migraciones SQL secuenciales (esquema, RLS, RPCs, rate limit)
+│   ├── migrations/          # Migraciones SQL secuenciales (esquema, RLS, RPCs, catálogo de ejercicios)
 │   ├── tests/database/      # Suite de pruebas pgTAP para permisos RLS y flujos de base de datos
 │   ├── config.toml          # Configuración del entorno local de Supabase
 │   └── seed.sql             # Datos semilla para desarrollo local
@@ -105,10 +107,10 @@ TrainerOS-Frontend/
 
 | Ruta | Rol requerido | Descripción |
 |---|---|---|
-| `/` | Público / Redirección | Redirige según la sesión activa (`/admin/dashboard`, `/alumno` o `/login`) |
+| `/` | Público / Redirección | Portada pública o redirección según la sesión activa (`/admin/dashboard`, `/alumno`) |
 | `/login` | Público | Inicio de sesión y registro de entrenadores |
 | `/restablecer-contrasena` | Público | Recuperación y cambio de contraseña |
-| `/t/:slug` | Público | Portal de acceso rápido para los alumnos de un entrenador |
+| `/t/:slug` | Público | Portal de acceso e inscripción para los alumnos de un entrenador |
 | `/admin/dashboard` | Entrenador | Resumen general y actividad de alumnos |
 | `/admin/clientes` | Entrenador | Listado de alumnos, alta (`/nuevo`), detalle (`/:id`) y edición (`/:id/editar`) |
 | `/admin/entrenamientos` | Entrenador | Gestión de rutinas y acceso al banco de ejercicios |
@@ -116,7 +118,9 @@ TrainerOS-Frontend/
 | `/admin/entrenamientos/ejercicios` | Entrenador | Banco de ejercicios, alta (`/nuevo`) y edición (`/:id/editar`) |
 | `/admin/finanzas` | Entrenador | Libro diario de ingresos y egresos |
 | `/vista-alumno` | Entrenador | Selector y vista previa de solo lectura del área del alumno (`/:clienteId`) |
-| `/alumno` | Alumno | Programa activo del alumno e inicio de sesión de entrenamiento |
+| `/alumno` | Alumno | Programa semanal activo del alumno e inicio de sesión de entrenamiento |
+| `/alumno/progreso` | Alumno | Historial de sesiones y evolución de cargas del alumno |
+| `/alumno/perfil` | Alumno | Datos del perfil del alumno y registro de peso corporal |
 | `/alumno/sesion/:sesionId` | Alumno | Ejecución de sesión en vivo y detalle de ejercicio (`.../ejercicio/:ejercicioId`) |
 | `/privacidad`, `/terminos` | Público | Documentación legal |
 
@@ -218,7 +222,7 @@ npx supabase functions serve --env-file supabase/.env.e2e
 
 ### Configurar "Entrar con Google" (opcional)
 
-El acceso con Google está destinado exclusivamente a entrenadores (toda cuenta nueva autenticada por Google se registra con rol de entrenador; los alumnos siempre ingresan mediante el link `/t/:slug` de su entrenador).
+El acceso con Google está destinado exclusivamente a entrenadores (toda cuenta nueva autenticada por Google cuyo correo no figure previamente como alumno invitado se registra con rol de entrenador; los alumnos siempre ingresan mediante el link `/t/:slug` de su entrenador).
 
 1. En **Google Cloud Console**, creá un cliente OAuth 2.0 de tipo *"Aplicación web"* y agregá como URI de redirección autorizada:
    `https://<id-del-proyecto>.supabase.co/auth/v1/callback`

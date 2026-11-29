@@ -34,6 +34,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      body_weights: {
+        Row: {
+          client_id: string
+          created_at: string
+          fecha: string
+          id: string
+          kg: number
+        }
+        Insert: {
+          client_id: string
+          created_at?: string
+          fecha: string
+          id?: string
+          kg: number
+        }
+        Update: {
+          client_id?: string
+          created_at?: string
+          fecha?: string
+          id?: string
+          kg?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "body_weights_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       client_routines: {
         Row: {
           assigned_at: string
@@ -85,6 +117,7 @@ export type Database = {
           historial_medico: string | null
           id: string
           nombre: string
+          nuevo: boolean
           objetivo: string | null
           peso_inicial: number | null
           plan_tier: Database["public"]["Enums"]["plan_tier"]
@@ -110,6 +143,7 @@ export type Database = {
           historial_medico?: string | null
           id?: string
           nombre: string
+          nuevo?: boolean
           objetivo?: string | null
           peso_inicial?: number | null
           plan_tier?: Database["public"]["Enums"]["plan_tier"]
@@ -135,6 +169,7 @@ export type Database = {
           historial_medico?: string | null
           id?: string
           nombre?: string
+          nuevo?: boolean
           objetivo?: string | null
           peso_inicial?: number | null
           plan_tier?: Database["public"]["Enums"]["plan_tier"]
@@ -372,6 +407,7 @@ export type Database = {
       routine_blocks: {
         Row: {
           created_at: string
+          dia: number | null
           id: string
           label: string
           order_index: number
@@ -380,6 +416,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          dia?: number | null
           id?: string
           label: string
           order_index?: number
@@ -388,6 +425,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          dia?: number | null
           id?: string
           label?: string
           order_index?: number
@@ -408,7 +446,9 @@ export type Database = {
         Row: {
           created_at: string
           descripcion: string | null
+          por_dias: boolean
           dia: string | null
+          dias_titulos: Json
           id: string
           nombre: string
           trainer_id: string
@@ -417,7 +457,9 @@ export type Database = {
         Insert: {
           created_at?: string
           descripcion?: string | null
+          por_dias?: boolean
           dia?: string | null
+          dias_titulos?: Json
           id?: string
           nombre: string
           trainer_id: string
@@ -426,7 +468,9 @@ export type Database = {
         Update: {
           created_at?: string
           descripcion?: string | null
+          por_dias?: boolean
           dia?: string | null
+          dias_titulos?: Json
           id?: string
           nombre?: string
           trainer_id?: string
@@ -565,11 +609,14 @@ export type Database = {
           client_id: string
           completed_at: string | null
           created_at: string
+          dia: number | null
           esfuerzo: number | null
           fecha: string
           id: string
           nombre: string
           notes: string | null
+          respuesta: string | null
+          respuesta_at: string | null
           routine_id: string | null
           started_at: string | null
           status: Database["public"]["Enums"]["session_status"]
@@ -579,11 +626,14 @@ export type Database = {
           client_id: string
           completed_at?: string | null
           created_at?: string
+          dia?: number | null
           esfuerzo?: number | null
           fecha?: string
           id?: string
           nombre: string
           notes?: string | null
+          respuesta?: string | null
+          respuesta_at?: string | null
           routine_id?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["session_status"]
@@ -593,11 +643,14 @@ export type Database = {
           client_id?: string
           completed_at?: string | null
           created_at?: string
+          dia?: number | null
           esfuerzo?: number | null
           fecha?: string
           id?: string
           nombre?: string
           notes?: string | null
+          respuesta?: string | null
+          respuesta_at?: string | null
           routine_id?: string | null
           started_at?: string | null
           status?: Database["public"]["Enums"]["session_status"]
@@ -633,10 +686,15 @@ export type Database = {
     }
     Functions: {
       claim_client_access: { Args: { p_slug: string }; Returns: string }
+      client_access_password_state: {
+        Args: { p_email: string }
+        Returns: { has_password: boolean; user_id: string }[]
+      }
       complete_workout_session: {
         Args: { p_comentario?: string; p_esfuerzo?: number; p_session_id: string }
         Returns: undefined
       }
+      delete_body_weight: { Args: { p_fecha: string }; Returns: undefined }
       finance_year_summary: {
         Args: { p_year: number }
         Returns: {
@@ -654,6 +712,7 @@ export type Database = {
           nombre: string
         }[]
       }
+      log_body_weight: { Args: { p_fecha: string; p_kg: number }; Returns: undefined }
       log_workout_set: {
         Args: { p_kg?: number; p_session_exercise_id: string }
         Returns: {
@@ -677,6 +736,11 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      reset_client_password: { Args: { p_client_id: string }; Returns: undefined }
+      reply_to_session: {
+        Args: { p_respuesta: string; p_session_id: string }
+        Returns: undefined
+      }
       register_access_attempt: {
         Args: { p_key: string; p_limit: number; p_window_seconds: number }
         Returns: boolean
@@ -686,14 +750,27 @@ export type Database = {
           p_blocks: Json
           p_descripcion: string
           p_dia?: string
+          p_dias_titulos?: Json
           p_nombre: string
+          p_por_dias?: boolean
           p_routine_id: string
         }
         Returns: string
       }
       start_workout_session: {
-        Args: { p_fecha?: string; p_routine_id: string }
+        Args: { p_dia?: number; p_fecha?: string; p_routine_id: string }
         Returns: string
+      }
+      update_my_profile: {
+        Args: {
+          p_altura: number | null
+          p_apellido: string
+          p_fecha_nacimiento: string | null
+          p_grasa_corporal: number | null
+          p_nombre: string
+          p_telefono: string | null
+        }
+        Returns: undefined
       }
       undo_workout_set: {
         Args: { p_session_exercise_id: string }

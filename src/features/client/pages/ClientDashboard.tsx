@@ -1,7 +1,7 @@
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Check, ChevronRight, LogOut, X } from 'lucide-react'
+import { Check, ChevronRight, MessageSquare, X } from 'lucide-react'
 import {
-  countRoutineExercises,
   useClientAssignedRoutines,
   useMyClient,
   useRecentSessions,
@@ -11,7 +11,11 @@ import {
 import { useStudentArea } from '../hooks/useStudentArea'
 import { useAuth } from '../../auth'
 import ErrorState from '../../../components/ErrorState'
-import { dayKey, fromKey, plainText } from '../../../utils/dates'
+import { dayKey, fromKey } from '../../../utils/dates'
+import { WEEK_DAYS } from '../../../utils/days'
+import { weekStreak } from '../studentProgress'
+import { toWorkouts, weekdayIndex, workoutsByWeekday, type AssignedRoutine, type Workout } from '../workouts'
+import { isRoutineSummary } from '../../workouts/routineSummary'
 import './ClientDashboard.css'
 
 function describeDay(key: string): string {
@@ -34,6 +38,18 @@ function hasProgress(session: RecentSessionRow) {
 
 const WEEK_LETTERS = ['L', 'M', 'M', 'J', 'V', 'S', 'D']
 
+// A reply stays on the home for a week, until the student closes it
+const REPLY_DAYS = 7
+const SEEN_REPLY_KEY = 'traineros:reply-seen'
+
+function readSeenReply(): string | null {
+  try {
+    return localStorage.getItem(SEEN_REPLY_KEY)
+  } catch {
+    return null
+  }
+}
+
 export default function ClientDashboard() {
   const navigate = useNavigate()
   const location = useLocation()
@@ -44,17 +60,19 @@ export default function ClientDashboard() {
   const { data: assignedRoutines = [], isLoading: loadingRoutines } = useClientAssignedRoutines(dbClient?.id ?? '')
   const { data: sessions = [] } = useRecentSessions(dbClient?.id ?? '')
   const startSession = useStartWorkoutSession()
+  const [seenReply, setSeenReply] = useState(readSeenReply)
 
   const isLoading = loadingClient || loadingRoutines
   const finishedName = (location.state as { finished?: string } | null)?.finished
 
-  const handleStart = async (routineId: string) => {
+  // A workout is a routine without days, or one day of a weekly plan
+  const handleStart = async (workout: Workout) => {
     if (isPreview) {
-      navigate(`${basePath}/sesion/${routineId}`)
+      navigate(`${basePath}/sesion/${workout.routineId}${workout.dia != null ? `?dia=${workout.dia}` : ''}`)
       return
     }
     try {
-      const sessionId = await startSession.mutateAsync(routineId)
+      const sessionId = await startSession.mutateAsync({ routineId: workout.routineId, dia: workout.dia })
       navigate(`${basePath}/sesion/${sessionId}`)
     } catch (err) {
       console.error('Error starting session:', err)
@@ -110,31 +128,61 @@ export default function ClientDashboard() {
 
   const today = new Date()
   const todayKey = dayKey(today)
-  const todayName = plainText(today.toLocaleDateString('es-AR', { weekday: 'long' }))
+  const todayIndex = weekdayIndex(today)
 
-  const routines = assignedRoutines.filter(ar => ar.routines)
-  // Only today's open session is resumed: starting the routine closes an older one
-  const openSessionFor = (routineId: string) =>
-    sessions.find(s => s.routine_id === routineId && s.status === 'in-progress' && s.fecha === todayKey)
-  const lastDoneFor = (routineId: string) =>
-    sessions.find(s => s.routine_id === routineId && s.status === 'completed')
+  const workouts = toWorkouts(
+    assignedRoutines.flatMap(ar => (ar.routines ? [ar.routines as unknown as AssignedRoutine] : [])),
+  )
+  const sameWorkout = (s: RecentSessionRow, w: Workout) => s.routine_id === w.routineId && (s.dia ?? null) === w.dia
+  // Only today's open session is resumed: starting the workout closes an older one
+  const openSessionFor = (w: Workout) =>
+    sessions.find(s => sameWorkout(s, w) && s.status === 'in-progress' && s.fecha === todayKey)
+  const lastDoneFor = (w: Workout) => sessions.find(s => sameWorkout(s, w) && s.status === 'completed')
 
-  // What to train now: the one left halfway, then today's, then the one done longest ago
-  const openRoutine = routines.find(ar => openSessionFor(ar.routine_id))
-  const todaysRoutine = routines.find(ar => plainText(ar.routines?.dia ?? '').includes(todayName))
-  const oldestRoutine = [...routines].sort(
-    (a, b) => (lastDoneFor(a.routine_id)?.fecha ?? '').localeCompare(lastDoneFor(b.routine_id)?.fecha ?? '')
+  // Monday of this week: a plan day counts as done if it was trained any day this week
+  const monday = new Date(today)
+  monday.setDate(today.getDate() - todayIndex)
+  const mondayKey = dayKey(monday)
+  const doneThisWeek = (w: Workout) =>
+    sessions.some(s => sameWorkout(s, w) && hasProgress(s) && s.fecha >= mondayKey)
+
+  // What to train now. The day of the week decides: the workout left halfway, else
+  // today's; on a day off, the next day that has one, offered to do ahead of time.
+  // Routines without days fall back to the one done longest ago.
+  const todayName = WEEK_DAYS[todayIndex]
+  const openWorkout = workouts.find(w => openSessionFor(w))
+  const todaysWorkout = workouts.find(w => w.days.includes(todayIndex) && !doneThisWeek(w))
+    ?? workouts.find(w => w.days.includes(todayIndex))
+  // Days from today to a weekday, counting the same weekday as next week
+  const daysTo = (d: number) => (d - todayIndex + 7) % 7 || 7
+  const daysUntil = (w: Workout) => Math.min(...w.days.map(daysTo))
+  const nextWorkout = [...workouts].filter(w => w.days.length > 0).sort((a, b) => daysUntil(a) - daysUntil(b))[0]
+  const oldestWorkout = [...workouts].sort(
+    (a, b) => (lastDoneFor(a)?.fecha ?? '').localeCompare(lastDoneFor(b)?.fecha ?? '')
   )[0]
-  const featured = openRoutine ?? todaysRoutine ?? oldestRoutine
-  const featuredTitle = openRoutine ? 'Para seguir' : todaysRoutine ? 'Hoy' : 'Tu próxima rutina'
-  const featuredOpen = featured ? openSessionFor(featured.routine_id) : undefined
-  const featuredLast = featured ? lastDoneFor(featured.routine_id) : undefined
+  const restDay = !openWorkout && !todaysWorkout && Boolean(nextWorkout)
+  const trainedToday = sessions.some(s => s.fecha === todayKey && hasProgress(s))
+  const featured = openWorkout ?? todaysWorkout ?? nextWorkout ?? oldestWorkout
+  const nextDayName = nextWorkout ? WEEK_DAYS[[...nextWorkout.days].sort((a, b) => daysTo(a) - daysTo(b))[0]] : ''
+  // Today's suggestion is only a suggestion: any other workout can be done instead
+  const otherWorkouts = workouts.filter(w => w.key !== featured?.key)
+  const featuredTitle = openWorkout
+    ? 'Para seguir'
+    : todaysWorkout
+      ? `Hoy, ${todayName}`
+      : restDay
+        ? `Hoy, ${todayName}, ${trainedToday ? 'ya entrenaste' : 'descansás'}`
+        : 'Tu próximo entrenamiento'
+  const featuredOpen = featured ? openSessionFor(featured) : undefined
+  const featuredLast = featured ? lastDoneFor(featured) : undefined
   const featuredDoneToday = featuredLast?.fecha === todayKey && !featuredOpen
-  const featuredCount = featured?.routines ? countRoutineExercises(featured.routines) : 0
+  const featuredCount = featured?.exercises ?? 0
+
+  // What each weekday holds, from the days written on each routine
+  const plan = workoutsByWeekday(workouts)
+  const streak = weekStreak(sessions.filter(hasProgress).map(s => s.fecha), today)
 
   // Monday to Sunday of this week
-  const monday = new Date(today)
-  monday.setDate(today.getDate() - ((today.getDay() + 6) % 7))
   const week = WEEK_LETTERS.map((letter, i) => {
     const date = new Date(monday)
     date.setDate(monday.getDate() + i)
@@ -146,10 +194,35 @@ export default function ClientDashboard() {
       trained: sessions.some(s => s.fecha === key && hasProgress(s)),
       isToday: key === todayKey,
       isFuture: key > todayKey,
+      planned: plan[i],
+      name: WEEK_DAYS[i],
+      // A plan day is done when trained this week, on whatever date; a routine
+      // without days, when trained on that date
+      inCourse: workouts.filter(w => w.days.includes(i)).some(w => Boolean(openSessionFor(w))),
+      planDone: workouts
+        .filter(w => w.days.includes(i))
+        .some(w => (w.dia != null ? doneThisWeek(w) : sessions.some(s => sameWorkout(s, w) && hasProgress(s) && s.fecha === key))),
     }
   })
+  const plannedDays = week.filter(d => d.planned.length > 0)
   const trainedThisWeek = week.filter(d => d.trained).length
   const history = sessions.filter(hasProgress).slice(0, 6)
+
+  const replyCutoff = today.getTime() - REPLY_DAYS * 86_400_000
+  const newReply = sessions
+    .filter(s => s.respuesta && s.respuesta_at && new Date(s.respuesta_at).getTime() > replyCutoff)
+    .sort((a, b) => (b.respuesta_at ?? '').localeCompare(a.respuesta_at ?? ''))[0]
+  const showReply = newReply && newReply.respuesta_at !== seenReply
+
+  const closeReply = () => {
+    const seen = newReply?.respuesta_at ?? null
+    setSeenReply(seen)
+    try {
+      if (seen) localStorage.setItem(SEEN_REPLY_KEY, seen)
+    } catch {
+      // Without storage it shows again next time: harmless
+    }
+  }
 
   return (
     <div className="client-dashboard">
@@ -158,17 +231,6 @@ export default function ClientDashboard() {
           <p className="cd-header__greeting">{greeting()},</p>
           <h1 className="cd-header__name">{dbClient.nombre}</h1>
         </div>
-        {!isPreview && (
-          <button
-            type="button"
-            className="cd-icon-btn"
-            onClick={() => signOut()}
-            aria-label="Cerrar sesión"
-            title="Cerrar sesión"
-          >
-            <LogOut size={20} strokeWidth={1.5} />
-          </button>
-        )}
       </header>
 
       {finishedName && (
@@ -188,26 +250,47 @@ export default function ClientDashboard() {
         </div>
       )}
 
+      {showReply && (
+        <section className="cd-reply" aria-labelledby="cd-reply-title">
+          <MessageSquare size={20} strokeWidth={2} aria-hidden="true" />
+          <div className="cd-reply__body">
+            <h2 id="cd-reply-title" className="cd-reply__title">
+              Tu entrenador te respondió sobre {newReply.nombre} del {describeDay(newReply.fecha)}
+            </h2>
+            {newReply.notes && <p className="cd-reply__comment">Vos: {newReply.notes}</p>}
+            <p className="cd-reply__text">{newReply.respuesta}</p>
+          </div>
+          <button type="button" className="cd-saved__close" onClick={closeReply} aria-label="Cerrar respuesta">
+            <X size={18} strokeWidth={2.5} />
+          </button>
+        </section>
+      )}
+
       {startSession.isError && (
         <p role="alert" className="alert cd-alert">
           No pudimos abrir la rutina. Revisá tu conexión e intentá de nuevo.
         </p>
       )}
 
-      {featured?.routines && (
+      {featured && (
         <section className="cd-today" aria-labelledby="cd-today-title">
           <h2 id="cd-today-title" className="cd-section-title">{featuredTitle}</h2>
           <div className="cd-today__sheet">
-            <h3 className="cd-today__name">{featured.routines.nombre}</h3>
+            {restDay && <p className="cd-today__rest">El {nextDayName} te toca:</p>}
+            {featured.dia != null && <p className="cd-today__plan">{featured.routineName}</p>}
+            <h3 className="cd-today__name">{featured.title}</h3>
             <p className="cd-today__facts">
               {[
-                featured.routines.dia,
+                featured.dia == null && featured.days.length > 0 && featured.days.map(d => WEEK_DAYS[d]).join(', '),
                 featuredCount > 0 && `${featuredCount} ${featuredCount === 1 ? 'ejercicio' : 'ejercicios'}`,
               ]
                 .filter(Boolean)
                 .join('. ')}
             </p>
-            {featured.routines.descripcion && <p className="cd-today__desc">{featured.routines.descripcion}</p>}
+            {/* The automatic summary repeats the line above; only the trainer's own words show */}
+            {featured.descripcion && !isRoutineSummary(featured.descripcion) && (
+              <p className="cd-today__desc">{featured.descripcion}</p>
+            )}
             <p className="cd-today__last">
               {featuredOpen
                 ? `Llevás ${exercisesDone(featuredOpen)} de ${featuredOpen.session_exercises.length} ejercicios de hoy.`
@@ -217,14 +300,34 @@ export default function ClientDashboard() {
             </p>
             <button
               type="button"
-              className={`cd-today__btn${featuredDoneToday ? ' cd-today__btn--quiet' : ''}`}
-              onClick={() => handleStart(featured.routine_id)}
+              className={`cd-today__btn${featuredDoneToday || restDay ? ' cd-today__btn--quiet' : ''}`}
+              onClick={() => handleStart(featured)}
               disabled={startSession.isPending}
-              aria-label={`${featuredOpen ? 'Seguir' : 'Empezar'} ${featured.routines.nombre}`}
+              aria-label={`${featuredOpen ? 'Seguir' : 'Empezar'} ${featured.title}`}
             >
-              {featuredOpen ? 'Seguir donde dejé' : featuredDoneToday ? 'Entrenarla de nuevo' : 'Empezar'}
+              {featuredOpen ? 'Seguir donde dejé' : featuredDoneToday ? 'Entrenarla de nuevo' : restDay ? 'Adelantarla hoy' : 'Empezar'}
               <ChevronRight size={22} strokeWidth={2.25} />
             </button>
+            {otherWorkouts.length > 0 && !featuredOpen && (
+              <div className="cd-today__other">
+                <p className="cd-today__other-label">¿Hoy hacés otro día?</p>
+                <div className="cd-today__other-list">
+                  {otherWorkouts.map(w => (
+                    <button
+                      key={w.key}
+                      type="button"
+                      className="cd-today__other-btn"
+                      onClick={() => handleStart(w)}
+                      disabled={startSession.isPending}
+                      aria-label={`Entrenar ${w.title}${doneThisWeek(w) ? ', ya hecho esta semana' : ''}`}
+                    >
+                      {doneThisWeek(w) && <Check size={14} strokeWidth={3} aria-hidden="true" />}
+                      {w.dia != null ? WEEK_DAYS[w.dia].charAt(0).toUpperCase() + WEEK_DAYS[w.dia].slice(1) : w.title}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
       )}
@@ -236,14 +339,15 @@ export default function ClientDashboard() {
             {trainedThisWeek === 0
               ? 'Sin entrenamientos todavía'
               : `${trainedThisWeek} ${trainedThisWeek === 1 ? 'día entrenado' : 'días entrenados'}`}
+            {streak >= 2 && <span className="cd-week__streak">{streak} semanas seguidas</span>}
           </p>
         </div>
         <ol className="cd-week__days">
           {week.map(d => (
             <li
               key={d.key}
-              className={`cd-day${d.trained ? ' cd-day--trained' : ''}${d.isToday ? ' cd-day--today' : ''}${d.isFuture ? ' cd-day--future' : ''}`}
-              aria-label={`${fromKey(d.key).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })}${d.trained ? ', entrenaste' : ''}${d.isToday ? ', hoy' : ''}`}
+              className={`cd-day${d.trained ? ' cd-day--trained' : ''}${d.isToday ? ' cd-day--today' : ''}${d.isFuture ? ' cd-day--future' : ''}${d.planned.length ? ' cd-day--planned' : ''}`}
+              aria-label={`${fromKey(d.key).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric' })}${d.trained ? ', entrenaste' : ''}${d.isToday ? ', hoy' : ''}${d.planned.length ? `, toca ${d.planned.join(' y ')}` : ''}`}
             >
               <span className="cd-day__letter" aria-hidden="true">{d.letter}</span>
               <span className="cd-day__num" aria-hidden="true">{d.day}</span>
@@ -252,47 +356,50 @@ export default function ClientDashboard() {
           ))}
         </ol>
 
-        <div className="cd-program" aria-label={`Semana ${dbClient.semana_actual} de ${dbClient.total_semanas}`}>
-          <p className="cd-program__label">
-            Programa: semana <strong>{dbClient.semana_actual}</strong> de {dbClient.total_semanas}
-          </p>
-          <div className="cd-program__ticks" aria-hidden="true">
-            {Array.from({ length: dbClient.total_semanas }, (_, i) => (
-              <span
-                key={i}
-                className={`cd-program__tick${
-                  i + 1 < dbClient.semana_actual
-                    ? ' cd-program__tick--done'
-                    : i + 1 === dbClient.semana_actual
-                      ? ' cd-program__tick--now'
-                      : ''
-                }`}
-              />
+        {plannedDays.length > 0 && (
+          <ul className="cd-plan" aria-label="Tu plan de la semana">
+            {plannedDays.map(d => (
+              <li key={d.key} className={`cd-plan__row${d.isToday ? ' cd-plan__row--today' : ''}`}>
+                <span className="cd-plan__day">{d.isToday ? 'Hoy' : d.name}</span>
+                <span className="cd-plan__routine">{d.planned.join(' + ')}</span>
+                <span className="cd-plan__state">
+                  {d.inCourse ? 'En curso' : d.planDone ? (
+                    <>
+                      <Check size={15} strokeWidth={3} aria-hidden="true" /> Hecho
+                    </>
+                  ) : d.isToday ? 'Te toca' : d.isFuture ? '' : 'Sin entrenar'}
+                </span>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        )}
+
       </section>
 
       <section className="cd-routines" aria-labelledby="cd-routines-title">
         <h2 id="cd-routines-title" className="cd-section-title">Mis rutinas</h2>
 
-        {routines.length === 0 ? (
+        {workouts.length === 0 ? (
           <p className="cd-routines__empty">
             Tu entrenador todavía no te asignó rutinas. Cuando lo haga, van a aparecer acá.
           </p>
         ) : (
           <ul className="cd-routines__list">
-            {routines.map(ar => {
-              const routine = ar.routines!
-              const open = openSessionFor(ar.routine_id)
-              const last = lastDoneFor(ar.routine_id)
-              const count = countRoutineExercises(routine)
+            {workouts.map((w, i) => {
+              const open = openSessionFor(w)
+              const last = lastDoneFor(w)
+              // A plan's name heads its days
+              const startsPlan = w.dia != null && workouts[i - 1]?.routineId !== w.routineId
               return (
-                <li key={ar.id} className="cd-routine">
+                <li key={w.key} className={`cd-routine${startsPlan ? ' cd-routine--plan-start' : ''}`}>
+                  {startsPlan && <p className="cd-routine__plan">{w.routineName}</p>}
                   <div className="cd-routine__info">
-                    <h3 className="cd-routine__name">{routine.nombre}</h3>
+                    <h3 className="cd-routine__name">{w.title}</h3>
                     <p className="cd-routine__meta">
-                      {[routine.dia, count > 0 && `${count} ${count === 1 ? 'ejercicio' : 'ejercicios'}`]
+                      {[
+                        w.dia == null && w.days.length > 0 && w.days.map(d => WEEK_DAYS[d]).join(', '),
+                        w.exercises > 0 && `${w.exercises} ${w.exercises === 1 ? 'ejercicio' : 'ejercicios'}`,
+                      ]
                         .filter(Boolean)
                         .join('. ')}
                     </p>
@@ -303,9 +410,9 @@ export default function ClientDashboard() {
                   <button
                     type="button"
                     className="cd-routine__btn"
-                    onClick={() => handleStart(routine.id)}
+                    onClick={() => handleStart(w)}
                     disabled={startSession.isPending}
-                    aria-label={`Entrenar rutina ${routine.nombre}`}
+                    aria-label={`Entrenar ${w.title}`}
                   >
                     {open ? 'Seguir' : 'Entrenar'}
                     <ChevronRight size={18} strokeWidth={2} />
@@ -340,6 +447,12 @@ export default function ClientDashboard() {
                         ? 'Completa'
                         : `${done} de ${total} ejercicios`}
                   </span>
+                  {(s.notes || s.respuesta) && (
+                    <div className="cd-history__talk">
+                      {s.notes && <p>Vos: {s.notes}</p>}
+                      {s.respuesta && <p className="cd-history__answer">Tu entrenador: {s.respuesta}</p>}
+                    </div>
+                  )}
                 </li>
               )
             })}

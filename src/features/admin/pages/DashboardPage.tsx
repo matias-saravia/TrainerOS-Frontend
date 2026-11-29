@@ -183,7 +183,10 @@ export default function DashboardPage() {
                       onClick={() => navigate(`/admin/clientes/${c.id}`)}
                     >
                       <td className="hoja__lead">{c.semana_actual}<small>/{c.total_semanas}</small></td>
-                      <td className="hoja__name">{c.nombre} {c.apellido}</td>
+                      <td className="hoja__name">
+                        {c.nombre} {c.apellido}
+                        {c.nuevo && <span className="badge-new" title="Se registró solo desde tu link">Nuevo</span>}
+                      </td>
                       <td>{c.objetivo ?? c.plan_tier}</td>
                       <td className="hoja__end"><span className={`status ${status?.tone ?? ''}`}>{status?.label ?? c.status}</span></td>
                     </tr>

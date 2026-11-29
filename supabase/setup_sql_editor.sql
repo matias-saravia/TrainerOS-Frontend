@@ -1575,8 +1575,538 @@ SELECT cron.schedule(
   $$DELETE FROM private.access_attempts WHERE window_started_at < NOW() - INTERVAL '1 day'$$
 );
 
+-- ▼▼▼ 00015_session_reply.sql ▼▼▼
+-- ═══════════════════════════════════════════════════════════════════════
+-- TrainerOS — The trainer answers the comment a student left on a session
+-- ═══════════════════════════════════════════════════════════════════════
+
+-- Trainers cannot update sessions directly (student progress is written only
+-- through functions), so the reply goes through one too.
+ALTER TABLE public.workout_sessions ADD COLUMN IF NOT EXISTS respuesta TEXT;
+ALTER TABLE public.workout_sessions ADD COLUMN IF NOT EXISTS respuesta_at TIMESTAMPTZ;
+
+ALTER TABLE public.workout_sessions DROP CONSTRAINT IF EXISTS workout_sessions_respuesta_length;
+ALTER TABLE public.workout_sessions ADD CONSTRAINT workout_sessions_respuesta_length
+  CHECK (respuesta IS NULL OR char_length(respuesta) <= 500);
+
+-- Saves or edits the reply; an empty text removes it.
+CREATE OR REPLACE FUNCTION public.reply_to_session(p_session_id UUID, p_respuesta TEXT)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_respuesta TEXT := NULLIF(trim(p_respuesta), '');
+BEGIN
+  UPDATE public.workout_sessions
+  SET respuesta = v_respuesta,
+      respuesta_at = CASE WHEN v_respuesta IS NULL THEN NULL ELSE NOW() END
+  WHERE id = p_session_id
+    AND trainer_id = (SELECT auth.uid());
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'session_not_available' USING ERRCODE = '42501';
+  END IF;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.reply_to_session(UUID, TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reply_to_session(UUID, TEXT) TO authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- TrainerOS — Students sign in with a password they create the first time
+-- ═══════════════════════════════════════════════════════════════════════
+
+-- Tells the access function whether the account behind an email already has a
+-- password. Accounts created for the email link have an empty one. Only the
+-- access function (service role) can ask.
+CREATE OR REPLACE FUNCTION public.client_access_password_state(p_email TEXT)
+RETURNS TABLE (user_id UUID, has_password BOOLEAN)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
+  SELECT u.id, COALESCE(u.encrypted_password, '') <> ''
+  FROM auth.users u
+  WHERE lower(u.email) = lower(p_email);
+$$;
+
+REVOKE ALL ON FUNCTION public.client_access_password_state(TEXT) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.client_access_password_state(TEXT) TO service_role;
+
+-- The trainer clears a student's password so the student creates a new one on
+-- the next visit. It also closes every open session of that account, so an old
+-- password or a stolen session stops working. Only for the trainer's own
+-- students, and never for an account another trainer also has, or for a
+-- trainer's account.
+CREATE OR REPLACE FUNCTION public.reset_client_password(p_client_id UUID)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_client public.clients%ROWTYPE;
+  v_email TEXT;
+BEGIN
+  SELECT c.* INTO v_client
+  FROM public.clients c
+  WHERE c.id = p_client_id
+    AND c.trainer_id = (SELECT auth.uid());
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'client_not_available' USING ERRCODE = '42501';
+  END IF;
+
+  -- Never linked: there is no password yet, nothing to do
+  IF v_client.user_id IS NULL THEN
+    RETURN;
+  END IF;
+
+  SELECT lower(u.email) INTO v_email FROM auth.users u WHERE u.id = v_client.user_id;
+
+  IF EXISTS (
+    SELECT 1 FROM public.clients c
+    WHERE c.trainer_id <> v_client.trainer_id
+      AND (c.user_id = v_client.user_id OR lower(c.email) = v_email)
+  ) OR EXISTS (
+    SELECT 1 FROM public.profiles p
+    WHERE p.id = v_client.user_id AND p.role <> 'client'
+  ) THEN
+    RAISE EXCEPTION 'shared_account' USING ERRCODE = 'P0001';
+  END IF;
+
+  UPDATE auth.users SET encrypted_password = '' WHERE id = v_client.user_id;
+  DELETE FROM auth.sessions WHERE user_id = v_client.user_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.reset_client_password(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.reset_client_password(UUID) TO authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- TrainerOS — Students sign up from the trainer's link and keep their own data
+-- ═══════════════════════════════════════════════════════════════════════
+
+-- ─── 1. Students who joined on their own ─────────────────────────────
+-- The trainer sees them marked as new until opening their page.
+ALTER TABLE public.clients ADD COLUMN IF NOT EXISTS nuevo BOOLEAN NOT NULL DEFAULT false;
+
+-- ─── 2. Joining a trainer by signing in from the link ────────────────
+-- A student account that signs in from a trainer's link it is not on yet joins
+-- that trainer: the account was proven by its password or the email link, and
+-- the trainer's link is public on purpose. Trainer accounts never join. Personal
+-- data comes from the student's row with another trainer, when there is one.
+CREATE OR REPLACE FUNCTION public.claim_client_access(p_slug TEXT)
+RETURNS UUID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_email TEXT;
+  v_trainer UUID;
+  v_client public.clients%ROWTYPE;
+  v_new UUID;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT lower(email) INTO v_email
+  FROM auth.users
+  WHERE id = v_uid AND email_confirmed_at IS NOT NULL;
+
+  SELECT c.* INTO v_client
+  FROM public.clients c
+  JOIN public.profiles t ON t.id = c.trainer_id
+  WHERE t.slug = lower(p_slug) AND lower(c.email) = v_email
+  FOR UPDATE OF c;
+
+  IF NOT FOUND THEN
+    SELECT t.id INTO v_trainer FROM public.profiles t WHERE t.slug = lower(p_slug) AND t.role = 'trainer';
+
+    IF v_trainer IS NULL OR v_email IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.profiles p WHERE p.id = v_uid AND p.role = 'client'
+    ) THEN
+      RAISE EXCEPTION 'not_invited' USING ERRCODE = 'P0001';
+    END IF;
+
+    INSERT INTO public.clients (
+      trainer_id, user_id, email, nombre, apellido, telefono, fecha_nacimiento,
+      altura, peso_inicial, grasa_corporal, nuevo
+    )
+    SELECT
+      v_trainer, v_uid, v_email,
+      coalesce(nullif(prev.nombre, ''), nullif(p.nombre, ''), split_part(v_email, '@', 1)),
+      coalesce(prev.apellido, p.apellido, ''),
+      prev.telefono, prev.fecha_nacimiento, prev.altura, prev.peso_inicial, prev.grasa_corporal,
+      true
+    FROM public.profiles p
+    LEFT JOIN LATERAL (
+      SELECT * FROM public.clients c
+      WHERE c.user_id = v_uid
+      ORDER BY c.created_at DESC
+      LIMIT 1
+    ) prev ON true
+    WHERE p.id = v_uid
+    RETURNING id INTO v_new;
+
+    RETURN v_new;
+  END IF;
+
+  IF v_client.user_id IS NOT NULL AND v_client.user_id <> v_uid THEN
+    RAISE EXCEPTION 'already_linked' USING ERRCODE = 'P0001';
+  END IF;
+
+  IF v_client.user_id IS NULL THEN
+    UPDATE public.clients SET user_id = v_uid WHERE id = v_client.id;
+  END IF;
+
+  RETURN v_client.id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.claim_client_access(TEXT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.claim_client_access(TEXT) TO authenticated;
+
+-- ─── 3. The student edits their own data ─────────────────────────────
+-- Students only read their client rows, so the edit goes through here. It
+-- updates the row with every trainer they have, and their profile name.
+CREATE OR REPLACE FUNCTION public.update_my_profile(
+  p_nombre TEXT,
+  p_apellido TEXT,
+  p_telefono TEXT,
+  p_fecha_nacimiento DATE,
+  p_altura NUMERIC,
+  p_grasa_corporal NUMERIC
+)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+  v_nombre TEXT := trim(coalesce(p_nombre, ''));
+  v_apellido TEXT := trim(coalesce(p_apellido, ''));
+  v_telefono TEXT := nullif(trim(coalesce(p_telefono, '')), '');
+BEGIN
+  IF v_uid IS NULL OR NOT EXISTS (SELECT 1 FROM public.clients WHERE user_id = v_uid) THEN
+    RAISE EXCEPTION 'not_a_student' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_nombre = '' OR char_length(v_nombre) > 60 OR char_length(v_apellido) > 60 THEN
+    RAISE EXCEPTION 'invalid_name' USING ERRCODE = '22023';
+  END IF;
+  IF char_length(coalesce(v_telefono, '')) > 30 THEN
+    RAISE EXCEPTION 'invalid_phone' USING ERRCODE = '22023';
+  END IF;
+  IF p_fecha_nacimiento IS NOT NULL
+    AND (p_fecha_nacimiento < DATE '1920-01-01' OR p_fecha_nacimiento > CURRENT_DATE - INTERVAL '10 years') THEN
+    RAISE EXCEPTION 'invalid_birth_date' USING ERRCODE = '22023';
+  END IF;
+  IF p_altura IS NOT NULL AND (p_altura < 80 OR p_altura > 250) THEN
+    RAISE EXCEPTION 'invalid_height' USING ERRCODE = '22023';
+  END IF;
+  IF p_grasa_corporal IS NOT NULL AND (p_grasa_corporal < 2 OR p_grasa_corporal > 60) THEN
+    RAISE EXCEPTION 'invalid_body_fat' USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.clients
+  SET nombre = v_nombre,
+      apellido = v_apellido,
+      telefono = v_telefono,
+      fecha_nacimiento = p_fecha_nacimiento,
+      altura = p_altura,
+      grasa_corporal = p_grasa_corporal
+  WHERE user_id = v_uid;
+
+  UPDATE public.profiles SET nombre = v_nombre, apellido = v_apellido WHERE id = v_uid;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.update_my_profile(TEXT, TEXT, TEXT, DATE, NUMERIC, NUMERIC) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.update_my_profile(TEXT, TEXT, TEXT, DATE, NUMERIC, NUMERIC) TO authenticated;
+
+-- ─── 4. Body weight log ──────────────────────────────────────────────
+-- One weight a day. The student writes it through the functions below; the
+-- student and their trainers read it.
+CREATE TABLE IF NOT EXISTS public.body_weights (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_id UUID NOT NULL REFERENCES public.clients(id) ON DELETE CASCADE,
+  fecha DATE NOT NULL,
+  kg NUMERIC(5, 2) NOT NULL CHECK (kg BETWEEN 20 AND 350),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (client_id, fecha)
+);
+
+ALTER TABLE public.body_weights ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS body_weights_select ON public.body_weights;
+CREATE POLICY body_weights_select ON public.body_weights
+  FOR SELECT TO authenticated
+  USING (
+    private.owns_client(client_id)
+    OR client_id IN (SELECT private.my_client_ids())
+  );
+
+REVOKE ALL ON public.body_weights FROM anon;
+GRANT SELECT ON public.body_weights TO authenticated;
+
+-- Saves today's weight (or another day's), for every trainer the student has.
+-- The day comes from the student's phone, so it may run one day ahead of UTC.
+CREATE OR REPLACE FUNCTION public.log_body_weight(p_kg NUMERIC, p_fecha DATE)
+RETURNS VOID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_uid UUID := auth.uid();
+BEGIN
+  IF v_uid IS NULL OR NOT EXISTS (SELECT 1 FROM public.clients WHERE user_id = v_uid) THEN
+    RAISE EXCEPTION 'not_a_student' USING ERRCODE = '42501';
+  END IF;
+  IF p_kg IS NULL OR p_kg < 20 OR p_kg > 350 THEN
+    RAISE EXCEPTION 'invalid_weight' USING ERRCODE = '22023';
+  END IF;
+  IF p_fecha IS NULL OR p_fecha > CURRENT_DATE + 1 OR p_fecha < CURRENT_DATE - 366 THEN
+    RAISE EXCEPTION 'invalid_date' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.body_weights (client_id, fecha, kg)
+  SELECT c.id, p_fecha, round(p_kg, 2)
+  FROM public.clients c
+  WHERE c.user_id = v_uid
+  ON CONFLICT (client_id, fecha) DO UPDATE SET kg = EXCLUDED.kg, created_at = NOW();
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.log_body_weight(NUMERIC, DATE) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.log_body_weight(NUMERIC, DATE) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.delete_body_weight(p_fecha DATE)
+RETURNS VOID
+LANGUAGE sql SECURITY DEFINER SET search_path = '' AS $$
+  DELETE FROM public.body_weights
+  WHERE fecha = p_fecha
+    AND client_id IN (SELECT c.id FROM public.clients c WHERE c.user_id = (SELECT auth.uid()));
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_body_weight(DATE) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.delete_body_weight(DATE) TO authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════════
+-- TrainerOS — A routine is a weekly plan: each weekday holds its own blocks
+-- ═══════════════════════════════════════════════════════════════════════
+
+-- por_dias: the routine is split by weekday. Routines made before stay as
+-- they are (por_dias = false): one set of blocks for any day.
+-- dias_titulos: an optional title per day, keyed "0" (Monday) to "6" (Sunday).
+ALTER TABLE public.routines ADD COLUMN IF NOT EXISTS por_dias BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE public.routines ADD COLUMN IF NOT EXISTS dias_titulos JSONB NOT NULL DEFAULT '{}'::jsonb;
+
+-- The weekday a block belongs to, 0 = Monday. NULL in routines without days.
+ALTER TABLE public.routine_blocks ADD COLUMN IF NOT EXISTS dia SMALLINT;
+ALTER TABLE public.routine_blocks DROP CONSTRAINT IF EXISTS routine_blocks_dia_range;
+ALTER TABLE public.routine_blocks ADD CONSTRAINT routine_blocks_dia_range CHECK (dia IS NULL OR dia BETWEEN 0 AND 6);
+
+-- The day of the plan a session trains. NULL for routines without days.
+ALTER TABLE public.workout_sessions ADD COLUMN IF NOT EXISTS dia SMALLINT;
+ALTER TABLE public.workout_sessions DROP CONSTRAINT IF EXISTS workout_sessions_dia_range;
+ALTER TABLE public.workout_sessions ADD CONSTRAINT workout_sessions_dia_range CHECK (dia IS NULL OR dia BETWEEN 0 AND 6);
+
+-- One open session per routine and day of the plan
+DROP INDEX IF EXISTS public.idx_sessions_one_open;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sessions_one_open
+  ON public.workout_sessions(client_id, routine_id, coalesce(dia, -1))
+  WHERE status = 'in-progress';
+
+-- ─── Saving a routine ────────────────────────────────────────────────
+-- Same as before, plus: each block may carry its day ("dia" in the block),
+-- p_por_dias marks the routine as split by day and p_dias_titulos keeps the
+-- titles. NULL in those keeps what the routine had, so an older caller does
+-- not undo a plan.
+DROP FUNCTION IF EXISTS public.save_routine(UUID, TEXT, TEXT, JSONB, TEXT);
+
+CREATE OR REPLACE FUNCTION public.save_routine(
+  p_routine_id UUID,
+  p_nombre TEXT,
+  p_descripcion TEXT,
+  p_blocks JSONB,
+  p_dia TEXT DEFAULT NULL,
+  p_por_dias BOOLEAN DEFAULT NULL,
+  p_dias_titulos JSONB DEFAULT NULL
+)
+RETURNS UUID
+LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE
+  v_routine_id UUID := p_routine_id;
+  v_block JSONB;
+  v_exercise JSONB;
+  v_block_id UUID;
+  v_block_index INT := 0;
+  v_exercise_index INT;
+  v_titulos JSONB;
+BEGIN
+  -- Only "0".."6" keys with short, non-empty texts
+  IF p_dias_titulos IS NOT NULL THEN
+    SELECT coalesce(jsonb_object_agg(key, left(trim(value #>> '{}'), 60)), '{}'::jsonb)
+    INTO v_titulos
+    FROM jsonb_each(p_dias_titulos)
+    WHERE key ~ '^[0-6]$' AND jsonb_typeof(value) = 'string' AND trim(value #>> '{}') <> '';
+  END IF;
+
+  IF v_routine_id IS NULL THEN
+    INSERT INTO public.routines (trainer_id, nombre, descripcion, dia, por_dias, dias_titulos)
+    VALUES (
+      (SELECT auth.uid()), p_nombre, p_descripcion, NULLIF(trim(p_dia), ''),
+      coalesce(p_por_dias, false), coalesce(v_titulos, '{}'::jsonb)
+    )
+    RETURNING id INTO v_routine_id;
+  ELSE
+    UPDATE public.routines
+    SET nombre = p_nombre,
+        descripcion = p_descripcion,
+        dia = CASE WHEN p_dia IS NULL THEN dia ELSE NULLIF(trim(p_dia), '') END,
+        por_dias = coalesce(p_por_dias, por_dias),
+        dias_titulos = coalesce(v_titulos, dias_titulos)
+    WHERE id = v_routine_id;
+
+    IF NOT FOUND THEN
+      RAISE EXCEPTION 'routine_not_available' USING ERRCODE = '42501';
+    END IF;
+
+    DELETE FROM public.routine_blocks WHERE routine_id = v_routine_id;
+  END IF;
+
+  FOR v_block IN SELECT value FROM jsonb_array_elements(p_blocks) LOOP
+    INSERT INTO public.routine_blocks (routine_id, label, type, order_index, dia)
+    VALUES (
+      v_routine_id,
+      v_block ->> 'label',
+      (v_block ->> 'type')::public.block_type,
+      v_block_index,
+      (v_block ->> 'dia')::SMALLINT
+    )
+    RETURNING id INTO v_block_id;
+
+    v_exercise_index := 0;
+    FOR v_exercise IN SELECT value FROM jsonb_array_elements(v_block -> 'exercises') LOOP
+      INSERT INTO public.routine_block_exercises
+        (block_id, exercise_id, sets, reps, tempo, rest_seconds, notes, order_index)
+      VALUES (
+        v_block_id,
+        (v_exercise ->> 'exercise_id')::UUID,
+        (v_exercise ->> 'sets')::INT,
+        v_exercise ->> 'reps',
+        NULLIF(v_exercise ->> 'tempo', ''),
+        coalesce((v_exercise ->> 'rest_seconds')::INT, 90),
+        NULLIF(v_exercise ->> 'notes', ''),
+        v_exercise_index
+      );
+      v_exercise_index := v_exercise_index + 1;
+    END LOOP;
+
+    v_block_index := v_block_index + 1;
+  END LOOP;
+
+  RETURN v_routine_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.save_routine(UUID, TEXT, TEXT, JSONB, TEXT, BOOLEAN, JSONB) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_routine(UUID, TEXT, TEXT, JSONB, TEXT, BOOLEAN, JSONB) TO authenticated;
+
+-- ─── Starting a session ──────────────────────────────────────────────
+-- p_dia picks the day of a plan: only its blocks are copied, and the session
+-- is named after the routine and the day ("Plan fuerza · Lunes: Pecho").
+-- Routines without days ignore it, as before.
+DROP FUNCTION IF EXISTS public.start_workout_session(UUID, DATE);
+
+CREATE OR REPLACE FUNCTION public.start_workout_session(
+  p_routine_id UUID,
+  p_fecha DATE DEFAULT CURRENT_DATE,
+  p_dia SMALLINT DEFAULT NULL
+)
+RETURNS UUID
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+DECLARE
+  v_client_id UUID;
+  v_trainer_id UUID;
+  v_nombre TEXT;
+  v_por_dias BOOLEAN;
+  v_titulos JSONB;
+  v_dia SMALLINT;
+  v_session_id UUID;
+  v_days CONSTANT TEXT[] := ARRAY['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+BEGIN
+  SELECT c.id, c.trainer_id, r.nombre, r.por_dias, r.dias_titulos
+  INTO v_client_id, v_trainer_id, v_nombre, v_por_dias, v_titulos
+  FROM public.client_routines cr
+  JOIN public.clients c ON c.id = cr.client_id
+  JOIN public.routines r ON r.id = cr.routine_id
+  WHERE cr.routine_id = p_routine_id AND c.user_id = (SELECT auth.uid());
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'routine_not_assigned' USING ERRCODE = '42501';
+  END IF;
+
+  IF v_por_dias THEN
+    IF p_dia IS NULL OR NOT EXISTS (
+      SELECT 1 FROM public.routine_blocks b WHERE b.routine_id = p_routine_id AND b.dia = p_dia
+    ) THEN
+      RAISE EXCEPTION 'day_not_in_plan' USING ERRCODE = 'P0001';
+    END IF;
+    v_dia := p_dia;
+    v_nombre := v_nombre || ' · ' || v_days[p_dia + 1]
+      || coalesce(': ' || nullif(v_titulos ->> p_dia::TEXT, ''), '');
+  END IF;
+
+  -- An open session from an earlier day is closed as it was left, or removed
+  -- if no set was logged
+  DELETE FROM public.workout_sessions ws
+  WHERE ws.client_id = v_client_id
+    AND ws.routine_id = p_routine_id
+    AND ws.status = 'in-progress'
+    AND ws.fecha < p_fecha
+    AND NOT EXISTS (
+      SELECT 1 FROM public.session_exercises se
+      WHERE se.session_id = ws.id AND se.sets_completados > 0
+    );
+
+  UPDATE public.workout_sessions
+  SET status = 'completed', completed_at = NOW()
+  WHERE client_id = v_client_id
+    AND routine_id = p_routine_id
+    AND status = 'in-progress'
+    AND fecha < p_fecha;
+
+  INSERT INTO public.workout_sessions
+    (client_id, routine_id, trainer_id, nombre, fecha, status, started_at, dia)
+  VALUES
+    (v_client_id, p_routine_id, v_trainer_id, v_nombre, p_fecha, 'in-progress', NOW(), v_dia)
+  ON CONFLICT (client_id, routine_id, coalesce(dia, -1)) WHERE status = 'in-progress' DO NOTHING
+  RETURNING id INTO v_session_id;
+
+  IF v_session_id IS NULL THEN
+    SELECT id INTO v_session_id
+    FROM public.workout_sessions
+    WHERE client_id = v_client_id AND routine_id = p_routine_id AND status = 'in-progress'
+      AND coalesce(dia, -1) = coalesce(v_dia, -1);
+    RETURN v_session_id;
+  END IF;
+
+  INSERT INTO public.session_exercises
+    (session_id, exercise_id, order_index, categoria, series, reps, descanso, notes)
+  SELECT
+    v_session_id,
+    rbe.exercise_id,
+    row_number() OVER (ORDER BY b.order_index, rbe.order_index) - 1,
+    NULL,
+    rbe.sets,
+    rbe.reps,
+    coalesce(rbe.rest_seconds, 90),
+    rbe.notes
+  FROM public.routine_blocks b
+  JOIN public.routine_block_exercises rbe ON rbe.block_id = b.id
+  WHERE b.routine_id = p_routine_id
+    AND (v_dia IS NULL OR b.dia = v_dia);
+
+  RETURN v_session_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.start_workout_session(UUID, DATE, SMALLINT) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.start_workout_session(UUID, DATE, SMALLINT) TO authenticated;
+
 -- ─── VERIFICACIÓN ─────────────────────────────────────────────────────
--- Tiene que mostrar 10 tablas con rls_activo = true, y 0 ejercicios, clientes y usuarios.
+-- Tiene que mostrar 12 tablas con rls_activo = true, y 0 ejercicios, clientes y usuarios.
 SELECT
   t.tablename AS tabla,
   t.rowsecurity AS rls_activo,
