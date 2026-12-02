@@ -49,6 +49,28 @@
 .landing-features dt { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; color: var(--color-midnight-blue); }
 .landing-features dd { max-width: 60ch; font-size: 16px; color: var(--color-on-surface-var); }
 
+/* FAQ: native disclosure rows, ruled like the other lists */
+.landing-faq { max-width: 880px; }
+.landing-faq details { --rule-row: var(--color-ivory); }
+.landing-faq summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; padding: 14px 0; cursor: pointer; list-style: none; font-size: 19px; font-weight: 700; color: var(--color-midnight-blue); }
+.landing-faq summary::-webkit-details-marker { display: none; }
+.landing-faq summary svg { flex-shrink: 0; transition: transform 0.2s ease; }
+.landing-faq details[open] summary svg { transform: rotate(45deg); }
+.landing-faq summary:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.landing-faq details p { max-width: 64ch; padding: 0 40px 20px 0; font-size: 17px; color: var(--color-on-surface-var); }
+.landing-faq__more { margin-top: 24px; font-size: 17px; color: var(--color-on-surface-var); }
+.landing-faq__more a { font-weight: 700; color: var(--color-midnight-blue); text-underline-offset: 3px; }
+
+/* Demo: the video in a frame on navy, then the sign-up */
+.landing-demo { padding: 72px var(--gutter); background: var(--color-deep-navy); color: #fff; }
+.landing-demo :focus-visible { outline-color: var(--color-marker); }
+.landing-demo__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 40px; margin-bottom: 28px; }
+.landing-demo h2 { max-width: 14ch; font-size: clamp(44px, 6vw, 72px); }
+.landing-demo__head p { max-width: 36ch; font-size: 18px; color: var(--on-navy-2); }
+.landing-demo__frame { max-width: 1120px; margin: 0 auto; padding: 6px; border-radius: 14px; background: var(--color-midnight-blue); box-shadow: 0 30px 60px rgba(0, 0, 0, 0.35); }
+.landing-demo__video { display: block; width: 100%; aspect-ratio: 16 / 9; border-radius: 9px; background: var(--color-buttercream); }
+.landing-inline-cta--navy { justify-content: center; }
+
 .landing-student { scroll-margin-top: 72px; padding: 56px var(--gutter); background: var(--color-midnight-blue); color: #fff; }
 .landing-student h2 { max-width: 20ch; font-size: clamp(36px, 4.6vw, 56px); }
 .landing-student p { max-width: 56ch; margin-top: 14px; font-size: 17px; color: var(--on-navy-2); }
@@ -88,6 +110,10 @@
   .landing-section { padding-block: 48px; }
   .landing-steps li { grid-template-columns: 48px minmax(0, 1fr); }
   .landing-steps div, .landing-features > div { grid-template-columns: 1fr; }
+  .landing-faq summary { font-size: 17px; }
+  .landing-faq details p { padding-right: 0; font-size: 16px; }
+  .landing-demo { padding-block: 48px; }
+  .landing-demo__frame { padding: 4px; border-radius: 10px; }
 }
 
 /* ── Motion ──
