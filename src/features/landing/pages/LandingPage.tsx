@@ -1,7 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check } from 'lucide-react'
+import { ArrowRight, Check, Plus } from 'lucide-react'
 import Logo from '../../../components/Logo'
+import DemoVideo from '../components/DemoVideo'
 import './LandingPage.css'
 
 const SIGN_UP = '/login?modo=registro'
@@ -29,6 +30,48 @@ const features = [
   ['Vista previa', 'Mirá la pantalla de cualquier alumno sin tocar sus datos.'],
   ['Tus datos, separados', 'Cada entrenador ve solo a sus alumnos. Lo controla la base de datos, no un botón.'],
 ]
+
+const faqs = [
+  {
+    q: '¿Es gratis de verdad?',
+    a: 'Sí. Crear tu cuenta y usarla con tus alumnos es gratis, y no te pedimos tarjeta.',
+  },
+  {
+    q: '¿Mis alumnos tienen que instalar algo?',
+    a: 'No. Entran desde el navegador del celular o de la compu, con tu link. No hay app para descargar.',
+  },
+  {
+    q: '¿Cómo se suma un alumno?',
+    a: 'Le pasás tu link. Pone su correo, completa sus datos y medidas, crea su contraseña y confirma el correo con el mail que le llega. Si preferís, lo cargás vos desde Alumnos.',
+  },
+  {
+    q: '¿Puedo armar una rutina con varios días?',
+    a: 'Sí. Armás un plan de la semana con los ejercicios de cada día. El alumno ve lo que le toca hoy, y si un día no puede, hace el de otro día.',
+  },
+  {
+    q: '¿Puedo usar mis propios ejercicios?',
+    a: 'Sí. Tenés tu banco de ejercicios, con instrucciones y video de YouTube o Vimeo.',
+  },
+  {
+    q: '¿Qué ve el alumno?',
+    a: 'Sus rutinas, el plan de la semana, el peso que levantó antes en cada ejercicio, sus récords y su peso corporal. Marca cada serie mientras entrena.',
+  },
+  {
+    q: '¿Otro entrenador puede ver a mis alumnos?',
+    a: 'No. Cada entrenador ve solo a sus alumnos, y cada alumno solo sus datos. Lo controla la base de datos, no la pantalla.',
+  },
+  {
+    q: '¿Y si un alumno se olvida la contraseña?',
+    a: 'Desde su ficha tocás Restablecer contraseña. La próxima vez que entre con tu link, crea una nueva.',
+  },
+]
+
+/** The questions above, for search engines */
+const faqSchema = JSON.stringify({
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+})
 
 /** Index for staggering rows when the scroll-driven path is not available */
 const order = (i: number) => ({ '--i': i }) as CSSProperties
@@ -159,6 +202,41 @@ export default function LandingPage() {
           </Link>
           <Link to="/login" className="landing-inline-cta__link">Ya tengo cuenta</Link>
         </div>
+      </section>
+
+      <section className="landing-demo" aria-labelledby="landing-demo">
+        <div className="landing-demo__head">
+          <h2 id="landing-demo">Miralo funcionando</h2>
+          <p>Del plan que armás a la serie que marca tu alumno, en medio minuto.</p>
+        </div>
+        <figure className="landing-demo__frame">
+          <DemoVideo />
+        </figure>
+        <div className="landing-inline-cta landing-inline-cta--navy">
+          <Link to={SIGN_UP} className="btn-marker landing-cta">
+            Crear mi cuenta gratis
+            <ArrowRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      </section>
+
+      <section id="preguntas" className="landing-section" aria-labelledby="landing-faq">
+        <h2 id="landing-faq" className="landing-section__title">Preguntas frecuentes</h2>
+        <div className="landing-faq landing-rows">
+          {faqs.map(({ q, a }, i) => (
+            <details key={q} style={order(i)}>
+              <summary>
+                <span>{q}</span>
+                <Plus size={22} aria-hidden="true" />
+              </summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+        <script type="application/ld+json">{faqSchema}</script>
+        <p className="landing-faq__more">
+          ¿Te quedó otra duda? <a href="mailto:tucoding15@gmail.com">Escribinos</a>.
+        </p>
       </section>
 
       <section id="alumnos" className="landing-student" aria-labelledby="landing-student">
