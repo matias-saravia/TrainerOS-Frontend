@@ -2,6 +2,7 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Plus } from 'lucide-react'
 import Logo from '../../../components/Logo'
+import { MANUAL_URL } from '../../../lib/constants'
 import DemoVideo from '../components/DemoVideo'
 import './LandingPage.css'
 
@@ -115,6 +116,7 @@ export default function LandingPage() {
           <Logo />
         </Link>
         <nav aria-label="Cuenta">
+          <a href={MANUAL_URL} className="landing-nav__link landing-nav__link--student">Manual</a>
           <a href="#alumnos" className="landing-nav__link landing-nav__link--student">Soy alumno</a>
           <Link to="/login" className="landing-nav__link">Entrar</Link>
           <Link to={SIGN_UP} className="landing-nav__cta">
@@ -235,7 +237,8 @@ export default function LandingPage() {
         </div>
         <script type="application/ld+json">{faqSchema}</script>
         <p className="landing-faq__more">
-          ¿Te quedó otra duda? <a href="mailto:tucoding15@gmail.com">Escribinos</a>.
+          ¿Te quedó otra duda? Mirá el <a href={MANUAL_URL}>manual de uso</a>, paso a paso y con capturas, o{' '}
+          <a href="mailto:tucoding15@gmail.com">escribinos</a>.
         </p>
       </section>
 
@@ -261,6 +264,7 @@ export default function LandingPage() {
           <p>© {YEAR} Tucoding. Todos los derechos reservados.</p>
         </div>
         <nav aria-label="Información legal y contacto">
+          <a href={MANUAL_URL}>Manual de uso</a>
           <Link to="/privacidad">Política de privacidad</Link>
           <Link to="/terminos">Términos y condiciones</Link>
           <a href="mailto:tucoding15@gmail.com">Contacto</a>

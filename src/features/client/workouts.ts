@@ -39,8 +39,9 @@ export function dayTitle(dia: number, titles: unknown): string {
   return text ? `${capitalize(WEEK_DAYS[dia])}: ${text}` : capitalize(WEEK_DAYS[dia])
 }
 
-const count = (blocks: AssignedRoutine['routine_blocks']) =>
-  blocks.reduce((total, b) => total + (b.routine_block_exercises[0]?.count ?? 0), 0)
+// Blocks or their counts can be missing if a routine comes without them; count none rather than fail
+const count = (blocks: AssignedRoutine['routine_blocks'] | undefined) =>
+  (blocks ?? []).reduce((total, b) => total + (b.routine_block_exercises?.[0]?.count ?? 0), 0)
 
 /** Every workout of the assigned routines: plans open into their days, Monday first. */
 export function toWorkouts(routines: AssignedRoutine[]): Workout[] {
@@ -57,7 +58,7 @@ export function toWorkouts(routines: AssignedRoutine[]): Workout[] {
         descripcion: r.descripcion,
       }]
     }
-    const planDays = [...new Set(r.routine_blocks.flatMap(b => (b.dia == null ? [] : [b.dia])))].sort((a, b) => a - b)
+    const planDays = [...new Set((r.routine_blocks ?? []).flatMap(b => (b.dia == null ? [] : [b.dia])))].sort((a, b) => a - b)
     return planDays.map(d => ({
       key: `${r.id}:${d}`,
       routineId: r.id,
@@ -83,4 +84,16 @@ export function workoutsByWeekday(workouts: Workout[]): string[][] {
     for (const d of w.days) week[d].push(name)
   }
   return week
+}
+
+/**
+ * A short name for a workout on a button: the weekday of a plan day ("Lunes"),
+ * or the routine. When another plan trains that weekday too, the plan's name
+ * tells them apart ("Lunes · Plan fuerza").
+ */
+export function workoutLabel(workout: Workout, all: Workout[]): string {
+  if (workout.dia == null) return workout.title
+  const day = capitalize(WEEK_DAYS[workout.dia])
+  const shared = all.some(w => w.dia === workout.dia && w.routineId !== workout.routineId)
+  return shared ? `${day} · ${workout.routineName}` : day
 }

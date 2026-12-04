@@ -304,9 +304,25 @@ export default function TrainerAccessPage() {
       <>
         <div className="auth-card__header">
           <h2 className="auth-card__title">Confirmá tu correo</h2>
+          {/* mail is null when the student comes back later: nothing was sent on this visit */}
           <p className="auth-card__desc">
-            Te mandamos un mail a <strong>{cleanEmail}</strong>. Abrilo y tocá el link: entrás directo a tus rutinas
-            con {trainerName}. Hasta que lo confirmes, la cuenta no se puede usar.
+            {mail === null ? (
+              <>
+                Tu cuenta ya está creada, pero falta confirmar <strong>{cleanEmail}</strong>. Buscá el mail que te
+                mandamos al registrarte y tocá el link: entrás directo a tus rutinas con {trainerName}. Si no lo
+                encontrás, pedí uno nuevo.
+              </>
+            ) : mail === 'unsent' ? (
+              <>
+                Tu cuenta ya está creada. Para usarla, confirmá <strong>{cleanEmail}</strong> con el link que te
+                llega por mail.
+              </>
+            ) : (
+              <>
+                Te mandamos un mail a <strong>{cleanEmail}</strong>. Abrilo y tocá el link: entrás directo a tus
+                rutinas con {trainerName}. Hasta que lo confirmes, la cuenta no se puede usar.
+              </>
+            )}
           </p>
         </div>
 

@@ -5,7 +5,8 @@
 --   No se puede deshacer. Corré esto solo en el proyecto de TrainerOS.
 --
 -- Pegá el archivo entero y ejecutalo una sola vez.
--- La base queda vacía, sin ejercicios ni datos de ejemplo.
+-- La base queda vacía, sin ejercicios ni datos de ejemplo. Para cargar la
+-- biblioteca de ejercicios generales, corré después migrations/00020.
 -- Generado desde supabase/migrations.
 -- ═══════════════════════════════════════════════════════════════════════
 
@@ -79,7 +80,8 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 -- ─── 1. Enums ────────────────────────────────────────────────────────
 CREATE TYPE user_role AS ENUM ('trainer', 'client');
 CREATE TYPE muscle_group AS ENUM (
-  'Pecho', 'Espalda', 'Piernas', 'Hombros', 'Bíceps', 'Tríceps', 'Core', 'Glúteos'
+  'Pecho', 'Espalda', 'Piernas', 'Hombros', 'Bíceps', 'Tríceps', 'Core', 'Glúteos',
+  'Pantorrillas', 'Antebrazos', 'Cuerpo completo', 'Cardio', 'Movilidad'
 );
 CREATE TYPE exercise_difficulty AS ENUM ('Principiante', 'Intermedio', 'Avanzado');
 CREATE TYPE block_type AS ENUM ('single', 'superset');

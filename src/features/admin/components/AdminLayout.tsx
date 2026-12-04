@@ -1,5 +1,6 @@
 import { Outlet, useNavigate } from 'react-router-dom'
-import { LogOut } from 'lucide-react'
+import { BookOpen, LogOut } from 'lucide-react'
+import { MANUAL_URL } from '../../../lib/constants'
 import { useAuth } from '../../auth'
 import Logo from '../../../components/Logo'
 import Sidebar from './Sidebar'
@@ -22,6 +23,9 @@ function MobileTopbar() {
   return (
     <header className="mobile-topbar">
       <Logo size={24} />
+      <a className="mobile-topbar__icon" href={MANUAL_URL} target="_blank" rel="noopener" aria-label="Manual de uso">
+        <BookOpen size={20} strokeWidth={1.5} />
+      </a>
       <button className="mobile-topbar__logout" onClick={handleLogout} aria-label="Cerrar sesión">
         <LogOut size={20} strokeWidth={1.5} />
       </button>

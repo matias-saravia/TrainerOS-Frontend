@@ -14,7 +14,7 @@ import ErrorState from '../../../components/ErrorState'
 import { dayKey, fromKey } from '../../../utils/dates'
 import { WEEK_DAYS } from '../../../utils/days'
 import { weekStreak } from '../studentProgress'
-import { toWorkouts, weekdayIndex, workoutsByWeekday, type AssignedRoutine, type Workout } from '../workouts'
+import { toWorkouts, weekdayIndex, workoutLabel, workoutsByWeekday, type AssignedRoutine, type Workout } from '../workouts'
 import { isRoutineSummary } from '../../workouts/routineSummary'
 import './ClientDashboard.css'
 
@@ -322,7 +322,7 @@ export default function ClientDashboard() {
                       aria-label={`Entrenar ${w.title}${doneThisWeek(w) ? ', ya hecho esta semana' : ''}`}
                     >
                       {doneThisWeek(w) && <Check size={14} strokeWidth={3} aria-hidden="true" />}
-                      {w.dia != null ? WEEK_DAYS[w.dia].charAt(0).toUpperCase() + WEEK_DAYS[w.dia].slice(1) : w.title}
+                      {workoutLabel(w, workouts)}
                     </button>
                   ))}
                 </div>

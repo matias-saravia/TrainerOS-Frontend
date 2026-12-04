@@ -8,6 +8,11 @@ export type MuscleGroup =
   | 'Tríceps'
   | 'Core'
   | 'Glúteos'
+  | 'Pantorrillas'
+  | 'Antebrazos'
+  | 'Cuerpo completo'
+  | 'Cardio'
+  | 'Movilidad'
 
 export type Difficulty = 'Principiante' | 'Intermedio' | 'Avanzado'
 
@@ -33,4 +38,9 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
   'Tríceps',
   'Core',
   'Glúteos',
+  'Pantorrillas',
+  'Antebrazos',
+  'Cuerpo completo',
+  'Cardio',
+  'Movilidad',
 ]

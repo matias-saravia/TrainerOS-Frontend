@@ -384,7 +384,7 @@ export type AssignedRoutineRow = {
 }
 
 export function countRoutineExercises(routine: NonNullable<AssignedRoutineRow['routines']>): number {
-  return routine.routine_blocks.reduce((total, block) => total + (block.routine_block_exercises[0]?.count ?? 0), 0)
+  return (routine.routine_blocks ?? []).reduce((total, block) => total + (block.routine_block_exercises?.[0]?.count ?? 0), 0)
 }
 
 /**
@@ -393,7 +393,7 @@ export function countRoutineExercises(routine: NonNullable<AssignedRoutineRow['r
  */
 export function useClientAssignedRoutines(clientId: string) {
   return useQuery({
-    queryKey: clientRoutineKeys.byClient(clientId),
+    queryKey: clientRoutineKeys.withDays(clientId),
     queryFn: async (): Promise<AssignedRoutineRow[]> => {
       const { data, error } = await supabase
         .from('client_routines')

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manual de uso · TrainerOS</title>
+<meta name="description" content="Cómo usar TrainerOS paso a paso: sumar alumnos, armar rutinas por día, la biblioteca de ejercicios, el seguimiento de cada alumno y las finanzas. Con capturas de la app.">
+<link rel="canonical" href="https://www.traineros.com.ar/manual/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the app's own: direct, Rioplatense, a coach explaining over the shoulder.
+   IDEA: the printed training sheet the app is modelled on: navy rule lines, marker-yellow highlights.
+   PICTURE: the real panel in a browser with the student's phone over it; every step shows its real screen.
+   COLOUR and TYPE: midnight navy, paper, marker yellow; Sofia Sans Extra Condensed titles, Sofia Sans text.
+   LAYOUT: navy cover band, a row of section links, then one section per task: text beside its screens. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#eef1f6,#0d1524);--paper:light-dark(#fff,#16213a);--ink:light-dark(#14213a,#e8ecf3);
+  --soft:light-dark(#4a5873,#a9b4c8);--rule:light-dark(#1c2e4a,#c9d2e2);--line:light-dark(#d6dce6,#2a3756);
+  --navy:#111b2e;--marker:#e6f23c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 'Sofia Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Sofia Sans Extra Condensed','Arial Narrow',sans-serif;font-weight:800;text-transform:uppercase;line-height:1.02;text-wrap:balance;margin:0}
+h2{font-size:clamp(34px,4.4vw,52px)}h3{font-size:26px;margin-top:28px}
+p{margin:.6em 0}a{color:inherit}
+img{display:block;max-width:100%;height:auto}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+mark{background:var(--marker);color:#111b2e;padding:0 .25em;border-radius:2px}
+kbd{font:inherit;font-weight:700;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 .35em;background:var(--paper);white-space:nowrap}
+
+/* cover */
+.cover{background:var(--navy);color:#fff}
+.cover .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
+.brand{display:inline-flex;text-decoration:none;color:inherit;align-items:center;gap:10px;font:800 26px 'Sofia Sans Extra Condensed',sans-serif;letter-spacing:.01em}
+.cover h1{font-size:clamp(52px,7.5vw,96px);margin:18px 0 14px}
+.cover p{color:#c4cde0;max-width:34em}
+.cover .note{font-size:14px;color:#8c98b3}
+.stage{position:relative;padding-bottom:7%}
+.browser{border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 30px 60px -20px #000c}
+.browser i{display:block;height:22px;background:#e3e7ee;position:relative}
+.browser i::before{content:'';position:absolute;left:10px;top:7px;width:30px;height:8px;background:radial-gradient(circle,#c3c9d4 3.5px,transparent 4px) 0 0/11px 8px repeat-x}
+.stage .phone{position:absolute;right:-2%;bottom:0;width:27%}
+.phone{border:7px solid #05080f;border-radius:26px;overflow:hidden;background:#05080f;box-shadow:0 24px 50px -18px #000d}
+
+/* section links */
+nav{background:var(--paper);border-bottom:2px solid var(--rule)}
+nav .scroll{display:flex;gap:6px;max-width:1240px;margin:0 auto;padding:10px max(5vw,16px);white-space:nowrap}
+nav a{text-decoration:none;font-weight:700;font-size:15px;padding:8px 12px;border-radius:6px}
+nav a:hover,nav a:focus-visible{background:var(--marker);color:#111b2e;outline:none}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+.scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* sections */
+section{border-bottom:1px solid var(--line)}
+section:nth-of-type(even){background:var(--paper)}
+.lead{font-size:19px;color:var(--soft);max-width:46em;margin-top:12px}
+.row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(20px,3.5vw,48px);margin-top:34px;align-items:start}
+.row.flip{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}.row.flip .text{order:2}
+figure{margin:0}
+figure .shot{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 12px 30px -18px #14213a55}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px}
+ol.steps{list-style:none;counter-reset:s;padding:0;margin:14px 0}
+ol.steps li{counter-increment:s;position:relative;padding:0 0 12px 46px}
+ol.steps li::before{content:counter(s);position:absolute;left:0;top:-4px;width:32px;height:32px;border-radius:50%;background:var(--rule);color:var(--bg);font:800 20px/32px 'Sofia Sans Extra Condensed',sans-serif;text-align:center}
+.tip{border-left:4px solid var(--marker);background:light-dark(#fbfce6,#1f2a1a);padding:10px 14px;margin:16px 0;border-radius:0 6px 6px 0;font-size:16px}
+dl.terms{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0;font-size:16px}
+dl.terms dt{font-weight:700}dl.terms dd{margin:0;color:var(--soft)}
+
+/* quick start */
+.quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-top:26px;border-top:2px solid var(--rule)}
+.quick div{padding:16px 16px 4px 0}
+.quick b{display:block;font:800 44px/1 'Sofia Sans Extra Condensed',sans-serif;color:var(--rule)}
+.quick span{font-size:16px}
+
+/* the student's phone screens */
+.phones{display:flex;gap:22px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 18px;margin-top:26px}
+.phones figure{flex:0 0 240px;scroll-snap-align:start}
+.phones .phone{border-width:6px;border-radius:22px}
+.phones figcaption{color:var(--ink);font-size:15px}
+.phones figcaption b{display:block;font-size:16px}
+.pager{display:flex;gap:8px}
+.pager button{font:inherit;font-weight:700;min-height:44px;min-width:44px;padding:0 16px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer}
+.pager button:focus-visible{outline:3px solid var(--marker);outline-offset:2px}
+.head-row{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+
+details{border-bottom:1px solid var(--line);padding:14px 0}
+details summary{font-weight:700;font-size:18px;cursor:pointer;list-style-position:outside}
+details p{color:var(--soft);max-width:60em}
+footer{background:var(--navy);color:#c4cde0;font-size:15px}
+
+@media(max-width:860px){
+  .cover .wrap,.row,.row.flip{grid-template-columns:minmax(0,1fr)}.row.flip .text{order:0}
+  .quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){body{font-size:16px}.lead{font-size:17px}.quick{grid-template-columns:minmax(0,1fr)}.phones figure{flex-basis:200px}}
+</style>
+</head>
+<body>
+
+<header class="cover band">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="/" aria-label="TrainerOS, inicio">
+        <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="4.6" r="3.4"/><rect x="1" y="9" width="30" height="3.4" rx=".6"/><path d="M7.2 12.4h3.5c.5 2.3 2 3.3 5.3 3.3s4.8-1 5.3-3.3h3.5c-.5 3.6-2.5 5.8-5.3 6.6L18.6 31h-5.2L12.5 19c-2.8-.8-4.8-3-5.3-6.6z"/></svg>
+        TrainerOS
+      </a>
+      <h1>Manual de uso</h1>
+      <p>Todo lo que necesitás para trabajar con TrainerOS: sumar alumnos, armar el plan de la semana, seguir cómo entrenan y llevar las cuentas. Al final, lo que ve y hace tu alumno desde el celular.</p>
+      <p class="note">Las capturas son de la app real, con datos de ejemplo.</p>
+    </div>
+    <div class="stage">
+      <div class="browser"><i></i><img src="img/panel.webp" width="2160" height="1350" alt="El panel del entrenador: alumnos, sesiones del mes y el link para pasarle a los alumnos."></div>
+      <div class="phone"><img src="img/hoy.webp" width="780" height="1688" alt="El inicio del alumno en el celular, con la rutina de hoy."></div>
+    </div>
+  </div>
+</header>
+
+<nav aria-label="Secciones"><div class="scroll">
+  <a href="#empezar">Empezar</a><a href="#alumnos">Alumnos</a><a href="#rutinas">Rutinas</a><a href="#ejercicios">Ejercicios</a>
+  <a href="#seguimiento">Seguimiento</a><a href="#finanzas">Finanzas</a><a href="#alumno">El alumno</a><a href="#dudas">Dudas</a>
+</div></nav>
+
+<main>
+<section class="band" id="empezar"><div class="wrap">
+  <h2>Empezar: de cero a tu primer alumno entrenando</h2>
+  <p class="lead">TrainerOS es gratis y funciona en el navegador: no hay nada que instalar, ni para vos ni para tus alumnos. Este es el recorrido completo.</p>
+  <div class="quick">
+    <div><b>1</b><span>Creá tu cuenta de entrenador en <strong>traineros.com.ar</strong>.</span></div>
+    <div><b>2</b><span>Armá una rutina con los días de la semana que entrena.</span></div>
+    <div><b>3</b><span>Copiá tu link desde el Panel y pasáselo a tu alumno.</span></div>
+    <div><b>4</b><span>Cuando se registre, asignale la rutina desde Alumnos.</span></div>
+    <div><b>5</b><span>Seguí sus sesiones, cargas y comentarios en su ficha.</span></div>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h3>Tu cuenta</h3>
+      <p>Entrá en <strong>traineros.com.ar</strong> y tocá <kbd>Entrar</kbd>. Podés crear la cuenta con tu correo y una contraseña, o con Google.</p>
+      <p>Si la creás con correo, te llega un mail para confirmarla: abrilo y tocá el link antes de entrar por primera vez.</p>
+      <div class="tip">¿Te olvidaste la contraseña? En la pantalla de ingreso, escribí tu correo y pedí el link para crear una nueva.</div>
+    </div>
+    <figure><div class="shot"><img src="img/login.webp" width="2160" height="1350" alt="La pantalla de ingreso para entrenadores." loading="lazy"></div><figcaption>La pantalla de ingreso.</figcaption></figure>
+  </div>
+
+  <div class="row flip">
+    <div class="text">
+      <h3>El panel</h3>
+      <p>Es lo primero que ves al entrar. De un vistazo:</p>
+      <dl class="terms">
+        <dt>Alumnos</dt><dd>cuántos tenés cargados.</dd>
+        <dt>Sesiones este mes</dt><dd>las que completaron todos tus alumnos.</dd>
+        <dt>Link para tus alumnos</dt><dd>tu dirección personal, <mark>traineros.com.ar/t/tu-nombre</mark>. Con <kbd>Copiar</kbd> la pegás en WhatsApp, Instagram o donde quieras.</dd>
+        <dt>Últimos alumnos</dt><dd>con su semana del programa, objetivo y estado de pago.</dd>
+        <dt>Próximas sesiones</dt><dd>y las que ya se hicieron.</dd>
+        <dt>Actividad</dt><dd>las sesiones completadas en los últimos 30 días.</dd>
+      </dl>
+      <p>El menú de la izquierda lleva a cada sección. El botón amarillo <kbd>Nuevo alumno</kbd> está siempre a mano.</p>
+    </div>
+    <figure><div class="shot"><img src="img/panel.webp" width="2160" height="1350" alt="El panel con los números del mes, el link y los últimos alumnos." loading="lazy"></div><figcaption>El panel de Lucía, una entrenadora de ejemplo.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="alumnos"><div class="wrap">
+  <h2>Alumnos: se suman solos con tu link</h2>
+  <p class="lead">Hay dos formas de sumar un alumno. La más simple es pasarle tu link: se registra desde el celular y aparece en tu lista con la marca <mark>Nuevo</mark>. Si preferís, cargalo vos primero.</p>
+
+  <div class="row">
+    <div class="text">
+      <h3>La lista</h3>
+      <p>En <strong>Alumnos</strong> ves a todos, con filtros por estado de pago: <em>Al día</em>, <em>Pendientes</em> y <em>Por vencer</em>. Los pendientes se resaltan en amarillo.</p>
+      <p>Cada fila tiene sus acciones, de izquierda a derecha:</p>
+      <dl class="terms">
+        <dt>Lápiz</dt><dd>editar sus datos.</dd>
+        <dt>Cadena</dt><dd>copiar un link para ese alumno.</dd>
+        <dt>Ojo</dt><dd>ver la app como la ve él.</dd>
+        <dt>Rutinas</dt><dd>asignarle o quitarle rutinas.</dd>
+        <dt>Tacho</dt><dd>eliminarlo (te pide confirmación).</dd>
+      </dl>
+      <p>Tocá el nombre para abrir su ficha.</p>
+    </div>
+    <figure><div class="shot"><img src="img/alumnos.webp" width="2160" height="1350" alt="La lista de alumnos con filtros y acciones." loading="lazy"></div><figcaption>Valentina debe la cuota: aparece resaltada como pendiente.</figcaption></figure>
+  </div>
+
+  <div class="row flip">
+    <div class="text">
+      <h3>Cargar un alumno a mano</h3>
+      <ol class="steps">
+        <li>Tocá <kbd>Nuevo alumno</kbd>.</li>
+        <li>Completá <strong>nombre completo</strong> y <strong>correo</strong>: son los únicos obligatorios.</li>
+        <li>Si querés, sumá teléfono, fecha de nacimiento, plan, semanas del programa, fecha de inicio y estado de pago.</li>
+        <li>Más abajo están el perfil físico (peso, altura, % de grasa) y sus objetivos y notas.</li>
+        <li>Guardá y pasale tu link. Cuando entre con <strong>ese mismo correo</strong>, su cuenta queda unida a la ficha que cargaste.</li>
+      </ol>
+      <div class="tip">La semana del programa (por ejemplo 3/8) la ves en la lista de alumnos y en su ficha. Actualizala desde <kbd>Editar alumno</kbd> cuando avance.</div>
+    </div>
+    <figure><div class="shot"><img src="img/nuevo-alumno.webp" width="2160" height="1350" alt="El formulario de nuevo alumno." loading="lazy"></div><figcaption>El formulario de nuevo alumno.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="rutinas"><div class="wrap">
+  <h2>Rutinas: un plan por días de la semana</h2>
+  <p class="lead">Cada rutina es un plan semanal: elegís qué días se entrena y armás cada día por separado. Tu alumno ve cada día como un entrenamiento propio, y el de hoy le aparece primero.</p>
+
+  <div class="row">
+    <div class="text">
+      <h3>Armar el plan</h3>
+      <ol class="steps">
+        <li>En <strong>Rutinas</strong>, tocá <kbd>Nueva rutina</kbd> y ponele nombre.</li>
+        <li>Arriba, en <strong>Día</strong>, marcá los días que se entrena (L, M, M, J, V, S, D). Los días con ejercicios quedan subrayados en amarillo.</li>
+        <li>Elegí un día y, si querés, dale un título: “Pecho y tríceps”, “Piernas”.</li>
+        <li>A la izquierda está la biblioteca de ejercicios. Buscá por nombre o elegí un grupo muscular, y tocá <kbd>+</kbd> o arrastrá el ejercicio al día.</li>
+        <li>Con el lápiz de cada ejercicio ajustás series, repeticiones, descanso y notas.</li>
+        <li>Repetí con los otros días y tocá <kbd>Guardar rutina</kbd>.</li>
+      </ol>
+      <div class="tip">Para una <strong>superserie</strong>, tocá <kbd>+ Ejercicio</kbd> dentro de un bloque: los ejercicios del mismo bloque se hacen seguidos, sin descanso entre ellos. Con las flechas del bloque cambiás el orden.</div>
+    </div>
+    <figure><div class="shot"><img src="img/armar-rutina.webp" width="2160" height="1350" alt="El armado del lunes del Plan fuerza, con la biblioteca a la izquierda." loading="lazy"></div><figcaption>El lunes del “Plan fuerza”: un bloque simple y una superserie.</figcaption></figure>
+  </div>
+
+  <div class="row flip">
+    <div class="text">
+      <h3>Asignar la rutina a un alumno</h3>
+      <ol class="steps">
+        <li>En <strong>Alumnos</strong>, tocá <kbd>Rutinas</kbd> en la fila del alumno.</li>
+        <li>Arriba ves las que ya tiene; abajo, todas las tuyas. Tocá <kbd>Asignar</kbd> en la que corresponda.</li>
+        <li>Para sacarle una, tocá <kbd>Quitar</kbd>. Al terminar, <kbd>Listo</kbd>.</li>
+      </ol>
+      <p>Una misma rutina sirve para muchos alumnos. Si la editás, el cambio les llega a todos los que la tienen asignada.</p>
+      <p>En la lista de <strong>Rutinas</strong>, el botón de copiar la <strong>duplica</strong>: útil para hacer una versión para un alumno sin tocar la original.</p>
+    </div>
+    <figure><div class="shot"><img src="img/asignar-rutina.webp" width="2160" height="1350" alt="La ventana para gestionar las rutinas de una alumna." loading="lazy"></div><figcaption>Sofía tiene el Plan fuerza; se le pueden sumar otras.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="ejercicios"><div class="wrap">
+  <h2>Ejercicios: más de 1.100 ya cargados</h2>
+  <p class="lead">TrainerOS trae una biblioteca general de más de 1.100 ejercicios, con su grupo muscular, dificultad y técnica explicada paso a paso. Está para todos los entrenadores: solo creás los que te falten.</p>
+
+  <div class="row">
+    <div class="text">
+      <h3>Encontrar un ejercicio</h3>
+      <p>Escribí palabras en cualquier orden y sin preocuparte por los acentos: <mark>sentadilla mancuernas</mark> encuentra “Sentadilla frontal con mancuernas” y “Sentadilla búlgara con mancuernas”; <mark>biceps</mark> encuentra “Bíceps”.</p>
+      <p>Los grupos son Pecho, Espalda, Piernas, Hombros, Bíceps, Tríceps, Core, Glúteos, Pantorrillas, Antebrazos, Cuerpo completo, Cardio y Movilidad. <strong>Míos</strong> muestra solo los que creaste vos.</p>
+      <p>La lista muestra 60 por vez: <kbd>Mostrar más</kbd> trae los siguientes.</p>
+      <div class="tip">Los ejercicios generales no se pueden editar. Si querés uno con otra técnica o tu propio video, creá el tuyo con otro nombre.</div>
+    </div>
+    <figure><div class="shot"><img src="img/ejercicios-buscar.webp" width="2160" height="1350" alt="La biblioteca de ejercicios buscando sentadilla mancuernas." loading="lazy"></div><figcaption>La búsqueda encuentra todas las palabras, en cualquier orden.</figcaption></figure>
+  </div>
+
+  <div class="row flip">
+    <div class="text">
+      <h3>Crear un ejercicio propio</h3>
+      <ol class="steps">
+        <li>Tocá <kbd>Nuevo ejercicio</kbd>, en Ejercicios o en el Panel.</li>
+        <li>Poné el nombre, el grupo muscular y la dificultad.</li>
+        <li>Escribí la técnica, <strong>un punto por línea</strong>: tu alumno los ve numerados.</li>
+        <li>Si tenés un video en YouTube o Vimeo, pegá el link.</li>
+        <li>A la derecha ves cómo le va a quedar al alumno. Tocá <kbd>Guardar ejercicio</kbd>.</li>
+      </ol>
+      <p>Tus ejercicios solo los ven vos y tus alumnos. Los podés editar cuando quieras.</p>
+    </div>
+    <figure><div class="shot"><img src="img/nuevo-ejercicio.webp" width="2160" height="1350" alt="El formulario de nuevo ejercicio con la vista previa del alumno." loading="lazy"></div><figcaption>Con la vista previa de lo que ve el alumno.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="seguimiento"><div class="wrap">
+  <h2>Seguimiento: todo lo de cada alumno en su ficha</h2>
+  <p class="lead">Desde <strong>Alumnos</strong>, tocá un nombre. La ficha junta sus datos, su semana, cada sesión que hizo con su esfuerzo y comentario, su constancia y cómo suben sus cargas.</p>
+
+  <div class="row">
+    <div class="text">
+      <h3>La ficha</h3>
+      <dl class="terms">
+        <dt>Arriba</dt><dd>su objetivo, edad, medidas y teléfono; cuándo entrenó por última vez, cuántas sesiones lleva esta semana y en qué semana del programa está.</dd>
+        <dt>Su semana</dt><dd>qué entrena cada día y qué días descansa.</dd>
+        <dt>Sesiones</dt><dd>cada entrenamiento con fecha, rutina, si la completó, el esfuerzo que marcó (de 1 a 10) y su comentario.</dd>
+        <dt>Constancia</dt><dd>sesiones por semana en las últimas 8.</dd>
+        <dt>Cargas</dt><dd>por ejercicio, el primer y el último peso que registró, y cuánto cambió.</dd>
+      </dl>
+    </div>
+    <figure><div class="shot"><img src="img/ficha.webp" width="2160" height="1350" alt="La ficha de una alumna con su semana de entrenamiento." loading="lazy"></div><figcaption>La ficha de Sofía.</figcaption></figure>
+  </div>
+
+  <div class="row flip">
+    <div class="text">
+      <h3>Responder comentarios</h3>
+      <p>Cuando tu alumno termina una sesión puede dejarte un comentario. Los que todavía no respondiste se cuentan arriba de la tabla.</p>
+      <ol class="steps">
+        <li>Tocá <kbd>Responder</kbd> al lado del comentario.</li>
+        <li>Escribí y tocá <kbd>Enviar respuesta</kbd>. Tu alumno la ve en su inicio.</li>
+      </ol>
+      <h3>Ver como alumno</h3>
+      <p><kbd>Ver como alumno</kbd> abre la app tal como la ve él, sin poder cambiar nada. Sirve para revisar una rutina recién asignada.</p>
+      <h3>Restablecer su contraseña</h3>
+      <p>Si tu alumno no puede entrar, tocá <kbd>Restablecer contraseña</kbd>. La actual deja de funcionar y la próxima vez que entre con su correo crea una nueva.</p>
+    </div>
+    <figure><div class="shot"><img src="img/ficha-sesiones.webp" width="2160" height="1350" alt="La tabla de sesiones con una respuesta a un comentario." loading="lazy"></div><figcaption>Respondiendo el comentario del 23/11.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="finanzas"><div class="wrap">
+  <h2>Finanzas: cuotas y gastos, mes a mes</h2>
+  <p class="lead">Un libro de caja simple: lo que entra y lo que sale, con el saldo de cada mes y el resumen del año.</p>
+  <div class="row">
+    <div class="text">
+      <ol class="steps">
+        <li>Tocá <kbd>Nueva entrada</kbd> para un cobro (una cuota, una clase suelta) o <kbd>Nueva salida</kbd> para un gasto (alquiler, materiales).</li>
+        <li>Poné fecha, concepto, monto y medio de pago: efectivo, transferencia, MercadoPago, débito o crédito. Si es la cuota de un alumno, elegilo.</li>
+        <li>En <strong>Resumen</strong> ves las entradas, salidas y saldo del mes, y el año mes por mes. En <strong>Libro diario</strong>, cada movimiento por día.</li>
+        <li>Con las flechas de arriba cambiás de mes.</li>
+      </ol>
+      <div class="tip">Los movimientos no se borran: si cargaste uno mal, <strong>anulalo</strong> indicando el motivo. Así el historial queda completo.</div>
+      <p>Tus alumnos no ven nada de esta sección.</p>
+    </div>
+    <figure><div class="shot"><img src="img/finanzas.webp" width="2160" height="1350" alt="El resumen de finanzas del mes y del año." loading="lazy"></div><figcaption>El resumen de noviembre y del año.</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="band" id="alumno"><div class="wrap">
+  <div class="head-row">
+    <h2>Lo que hace tu alumno, desde el celular</h2>
+    <div class="pager"><button type="button" id="prev" aria-label="Pantalla anterior">←</button><button type="button" id="next" aria-label="Pantalla siguiente">→</button></div>
+  </div>
+  <p class="lead">Tu alumno no instala nada: abre tu link en el navegador del celular. Podés mandarle esta parte del manual tal cual.</p>
+  <div class="phones" id="phones">
+    <figure><div class="phone"><img src="img/acceso.webp" width="780" height="1688" alt="La página de acceso con el link del entrenador." loading="lazy"></div><figcaption><b>1. Abre tu link</b>Escribe su correo y toca Continuar.</figcaption></figure>
+    <figure><div class="phone"><img src="img/registro.webp" width="780" height="1688" alt="El formulario de registro del alumno." loading="lazy"></div><figcaption><b>2. Se registra</b>Nombre, nacimiento, peso, altura y una contraseña.</figcaption></figure>
+    <figure><div class="phone"><img src="img/confirmar-mail.webp" width="780" height="1688" alt="La pantalla que pide confirmar el correo." loading="lazy"></div><figcaption><b>3. Confirma el correo</b>Toca el link del mail y entra directo. Si no llega: spam o Reenviar el mail.</figcaption></figure>
+    <figure><div class="phone"><img src="img/hoy.webp" width="780" height="1688" alt="El inicio del alumno con la rutina de hoy." loading="lazy"></div><figcaption><b>4. Ve lo de hoy</b>Toca Empezar. Si hoy hace otro día del plan, lo elige abajo.</figcaption></figure>
+    <figure><div class="phone"><img src="img/sesion.webp" width="780" height="1688" alt="La sesión en curso con series y pesos." loading="lazy"></div><figcaption><b>5. Entrena</b>Anota el peso y marca cada serie. Ve sus récords al momento.</figcaption></figure>
+    <figure><div class="phone"><img src="img/ejercicio-detalle.webp" width="780" height="1688" alt="La técnica de un ejercicio paso a paso." loading="lazy"></div><figcaption><b>6. Repasa la técnica</b>En Técnica y notas, con su última carga y su récord.</figcaption></figure>
+    <figure><div class="phone"><img src="img/progreso.webp" width="780" height="1688" alt="El progreso del alumno: peso corporal y récords." loading="lazy"></div><figcaption><b>7. Sigue su progreso</b>Carga su peso corporal y ve sus récords por ejercicio.</figcaption></figure>
+    <figure><div class="phone"><img src="img/perfil.webp" width="780" height="1688" alt="El perfil del alumno con sus datos y medidas." loading="lazy"></div><figcaption><b>8. Su perfil</b>Corrige sus datos y medidas cuando quiera.</figcaption></figure>
+  </div>
+  <div class="row">
+    <div class="text">
+      <h3>Durante la sesión</h3>
+      <ol class="steps">
+        <li>Cada ejercicio muestra series, repeticiones y descanso.</li>
+        <li>Escribe el peso que usó y toca <kbd>✓ Serie</kbd>. Si se equivocó, <kbd>Deshacer serie</kbd>.</li>
+        <li>Si supera su mejor marca, la app le avisa con un récord.</li>
+        <li>Al final toca <kbd>Finalizar sesión</kbd>: puede marcar cuánto le costó y dejarte un comentario. Las dos cosas son opcionales.</li>
+      </ol>
+      <p>Todo eso te llega a su ficha: sesiones, pesos, esfuerzo y comentario.</p>
+    </div>
+    <div class="text">
+      <h3>Para pasarle a tu alumno</h3>
+      <div class="tip">“Entrá a este link desde el celu: <strong>traineros.com.ar/t/tu-nombre</strong>. Poné tu mail, completá tus datos y confirmá el correo que te llega. Ahí vas a ver la rutina de cada día: tocás Empezar y vas marcando las series.”</div>
+      <p>Consejo: que guarde la página en la pantalla de inicio del celular (en el menú del navegador, “Agregar a pantalla de inicio”) y la abre como una app.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="dudas"><div class="wrap">
+  <h2>Dudas frecuentes</h2>
+  <details><summary>A mi alumno no le llega el mail de confirmación</summary><p>Que revise la carpeta de spam o promociones y espere un par de minutos. En la misma pantalla tiene <strong>Reenviar el mail</strong>, y <strong>Usar otro correo</strong> si se equivocó al escribirlo.</p></details>
+  <details><summary>Mi alumno se olvidó la contraseña</summary><p>Abrí su ficha y tocá <strong>Restablecer contraseña</strong>. La próxima vez que entre con su correo por tu link, crea una nueva.</p></details>
+  <details><summary>Cambié una rutina: ¿mis alumnos ven el cambio?</summary><p>Sí. La rutina es una sola: al guardarla, el cambio les llega a todos los que la tienen asignada. Si querés cambiarla solo para uno, duplicala desde Rutinas y asignale la copia.</p></details>
+  <details><summary>No encuentro un ejercicio en la biblioteca</summary><p>Probá con menos palabras o con otra forma de llamarlo (por ejemplo “jalón” en vez de “polea al pecho”). Si no está, creálo en Ejercicios → Nuevo ejercicio: solo vos y tus alumnos lo ven.</p></details>
+  <details><summary>¿Un alumno puede entrenar con dos entrenadores?</summary><p>Sí, con el link de cada uno. Cada entrenador ve solo sus propios alumnos, rutinas y ejercicios: nunca los de otro.</p></details>
+  <details><summary>¿Mis alumnos ven mis finanzas?</summary><p>No. Finanzas es solo tuya. El alumno ve sus rutinas, sus sesiones, su progreso, su perfil y tus respuestas a sus comentarios.</p></details>
+  <details><summary>¿Cuánto cuesta?</summary><p>Nada: TrainerOS es gratis para entrenadores y para sus alumnos.</p></details>
+  <p style="margin-top:24px">¿Te quedó otra duda? Escribinos a <a href="mailto:tucoding15@gmail.com"><strong>tucoding15@gmail.com</strong></a>.</p>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap">TrainerOS, por Tucoding · <a href="/">traineros.com.ar</a></div></footer>
+
+<script>
+{
+  const strip = document.getElementById('phones')
+  const step = dir => {
+    const items = [...strip.children]
+    const left = strip.scrollLeft
+    const i = items.findIndex(f => f.offsetLeft - strip.offsetLeft >= left - 4)
+    const target = items[Math.min(items.length - 1, Math.max(0, (i < 0 ? 0 : i) + dir))]
+    strip.scrollTo({ left: target.offsetLeft - strip.offsetLeft, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }
+  document.getElementById('prev').addEventListener('click', () => step(-1))
+  document.getElementById('next').addEventListener('click', () => step(1))
+  strip.tabIndex = 0
+  strip.setAttribute('aria-label', 'Pantallas del alumno')
+  strip.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); step(1) }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1) }
+  })
+}
+</script>
+</body>
+</html>
