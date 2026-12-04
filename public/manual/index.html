@@ -36,6 +36,10 @@ kbd{font:inherit;font-weight:700;border:1px solid var(--line);border-bottom-widt
 .cover{background:var(--navy);color:#fff}
 .cover .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center}
 .brand{display:inline-flex;text-decoration:none;color:inherit;align-items:center;gap:10px;font:800 26px 'Sofia Sans Extra Condensed',sans-serif;letter-spacing:.01em}
+.cover .wrap.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:clamp(8px,2vw,20px)}
+.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;background:var(--marker);color:#111b2e;font-weight:700;font-size:15px;text-decoration:none;white-space:nowrap}
+.back:hover{filter:brightness(1.06)}.back:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.back svg{flex:none}
 .cover h1{font-size:clamp(52px,7.5vw,96px);margin:18px 0 14px}
 .cover p{color:#c4cde0;max-width:34em}
 .cover .note{font-size:14px;color:#8c98b3}
@@ -50,7 +54,9 @@ kbd{font:inherit;font-weight:700;border:1px solid var(--line);border-bottom-widt
 nav{background:var(--paper);border-bottom:2px solid var(--rule)}
 nav .scroll{display:flex;gap:6px;max-width:1240px;margin:0 auto;padding:10px max(5vw,16px);white-space:nowrap}
 nav a{text-decoration:none;font-weight:700;font-size:15px;padding:8px 12px;border-radius:6px}
-nav a:hover,nav a:focus-visible{background:var(--marker);color:#111b2e;outline:none}
+nav .back{margin-left:auto;min-height:0;padding:8px 14px;background:var(--rule);color:var(--bg)}
+nav .back:hover,nav .back:focus-visible{background:var(--marker);color:#111b2e;filter:none}
+nav a:not(.back):hover,nav a:not(.back):focus-visible{background:var(--marker);color:#111b2e;outline:none}
 @media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
 .scroll{overflow-x:auto}.scroll a{flex:none}html{scroll-padding-top:72px;scroll-behavior:smooth}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
@@ -103,12 +109,15 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
 <body>
 
 <header class="cover band">
+  <div class="wrap topbar">
+    <a class="brand" href="/" aria-label="TrainerOS, inicio">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="4.6" r="3.4"/><rect x="1" y="9" width="30" height="3.4" rx=".6"/><path d="M7.2 12.4h3.5c.5 2.3 2 3.3 5.3 3.3s4.8-1 5.3-3.3h3.5c-.5 3.6-2.5 5.8-5.3 6.6L18.6 31h-5.2L12.5 19c-2.8-.8-4.8-3-5.3-6.6z"/></svg>
+      TrainerOS
+    </a>
+    <a class="back" href="/"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><span>Ir a TrainerOS</span></a>
+  </div>
   <div class="wrap">
     <div>
-      <a class="brand" href="/" aria-label="TrainerOS, inicio">
-        <svg width="30" height="30" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="4.6" r="3.4"/><rect x="1" y="9" width="30" height="3.4" rx=".6"/><path d="M7.2 12.4h3.5c.5 2.3 2 3.3 5.3 3.3s4.8-1 5.3-3.3h3.5c-.5 3.6-2.5 5.8-5.3 6.6L18.6 31h-5.2L12.5 19c-2.8-.8-4.8-3-5.3-6.6z"/></svg>
-        TrainerOS
-      </a>
       <h1>Manual de uso</h1>
       <p>Todo lo que necesitás para trabajar con TrainerOS: sumar alumnos, armar el plan de la semana, seguir cómo entrenan y llevar las cuentas. Al final, lo que ve y hace tu alumno desde el celular.</p>
       <p class="note">Las capturas son de la app real, con datos de ejemplo.</p>
@@ -123,6 +132,7 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
 <nav aria-label="Secciones"><div class="scroll">
   <a href="#empezar">Empezar</a><a href="#alumnos">Alumnos</a><a href="#rutinas">Rutinas</a><a href="#ejercicios">Ejercicios</a>
   <a href="#seguimiento">Seguimiento</a><a href="#finanzas">Finanzas</a><a href="#alumno">El alumno</a><a href="#dudas">Dudas</a>
+  <a class="back" href="/"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><span>Ir a TrainerOS</span></a>
 </div></nav>
 
 <main>
@@ -372,6 +382,24 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
 <footer class="band"><div class="wrap">TrainerOS, por Tucoding · <a href="/">traineros.com.ar</a></div></footer>
 
 <script>
+// The back buttons: to the panel if the reader is signed in or came from the app,
+// otherwise to the home page. "/" already sends a signed-in user to their own area.
+{
+  const signedIn = [localStorage, sessionStorage].some(store => {
+    try { return Object.keys(store).some(key => /^sb-.+-auth-token$/.test(key)) } catch { return false }
+  })
+  let from = ''
+  try { const ref = new URL(document.referrer); if (ref.origin === location.origin) from = ref.pathname } catch {}
+  const [href, label] =
+    from.startsWith('/admin') || from.startsWith('/vista-alumno') ? ['/admin/dashboard', 'Volver al panel']
+    : from.startsWith('/alumno') ? ['/alumno', 'Volver a mi rutina']
+    : signedIn ? ['/', 'Volver al panel']
+    : ['/', 'Ir al inicio']
+  for (const link of document.querySelectorAll('a.back')) {
+    link.href = href
+    link.querySelector('span').textContent = label
+  }
+}
 {
   const strip = document.getElementById('phones')
   const step = dir => {
