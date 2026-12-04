@@ -51,14 +51,6 @@
 .cd-day--trained .cd-day__letter { color: var(--color-dusty-blue); }
 .cd-day--future { color: var(--on-navy-2); }
 
-.cd-program { margin-top: 16px; }
-.cd-program__label { font-size: 15px; font-weight: 600; color: var(--on-navy-2); }
-.cd-program__label strong { font-family: var(--font-display); font-size: 30px; font-weight: 800; line-height: 1; color: #fff; }
-.cd-program__ticks { display: flex; gap: 3px; margin-top: 8px; }
-.cd-program__tick { flex: 1; height: 8px; background: var(--color-navy-raised); }
-.cd-program__tick--done { background: #fff; }
-.cd-program__tick--now { background: var(--on-navy-2); }
-
 /* Routines and history: rows on the navy field */
 .cd-routines, .cd-history { margin-top: 36px; }
 .cd-routines .cd-section-title, .cd-history .cd-section-title { padding-bottom: 8px; border-bottom: 1px solid var(--navy-rule); }

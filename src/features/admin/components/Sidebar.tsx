@@ -7,9 +7,11 @@ import {
   UserPlus,
   LogOut,
   Library,
+  BookOpen,
 } from 'lucide-react'
 import { useAuth } from '../../auth'
 import Logo from '../../../components/Logo'
+import { MANUAL_URL } from '../../../lib/constants'
 import './Sidebar.css'
 
 const navItems = [
@@ -66,6 +68,10 @@ export default function Sidebar() {
         </button>
 
         <div className="admin-rail__footer">
+          <a className="admin-rail__help" href={MANUAL_URL} target="_blank" rel="noopener">
+            <BookOpen size={16} strokeWidth={1.5} />
+            Manual de uso
+          </a>
           {displayName && <p className="admin-rail__user">{displayName}</p>}
           <button className="admin-rail__logout" onClick={handleLogout}>
             <LogOut size={16} strokeWidth={1.5} />

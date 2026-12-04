@@ -51,4 +51,9 @@ export const clientRoutineKeys = {
   all: ['client-routines'] as const,
   byClient: (clientId: string) =>
     [...clientRoutineKeys.all, 'client', clientId] as const,
+  // The student's own view: the same rows, with each routine's days and exercise counts.
+  // A key of its own, since the trainer's list caches a lighter shape under byClient;
+  // it starts with byClient, so invalidating byClient refreshes both.
+  withDays: (clientId: string) =>
+    [...clientRoutineKeys.byClient(clientId), 'days'] as const,
 }

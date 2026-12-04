@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayTitle, toWorkouts, weekdayIndex, workoutsByWeekday, type AssignedRoutine } from './workouts'
+import { dayTitle, toWorkouts, weekdayIndex, workoutLabel, workoutsByWeekday, type AssignedRoutine } from './workouts'
 
 const block = (dia: number | null, exercises: number) => ({ dia, routine_block_exercises: [{ count: exercises }] })
 
@@ -25,6 +25,12 @@ describe('toWorkouts', () => {
       { key: 'r', routineId: 'r', dia: null, routineName: 'Movilidad', title: 'Movilidad', days: [4], exercises: 4, descripcion: 'Suave' },
     ])
   })
+
+  it('does not fail on routines that came without their blocks', () => {
+    const bare = (r: AssignedRoutine) => ({ ...r, routine_blocks: undefined }) as unknown as AssignedRoutine
+    expect(toWorkouts([bare(plan)])).toEqual([])
+    expect(toWorkouts([bare(legacy)])).toMatchObject([{ key: 'r', exercises: 0 }])
+  })
 })
 
 describe('workoutsByWeekday', () => {
@@ -46,5 +52,27 @@ describe('days', () => {
   it('counts weekdays from Monday', () => {
     expect(weekdayIndex(new Date('2026-11-30T12:00:00'))).toBe(0)
     expect(weekdayIndex(new Date('2026-11-29T12:00:00'))).toBe(6)
+  })
+})
+
+describe('workoutLabel', () => {
+  const cardio: AssignedRoutine = {
+    id: 'c', nombre: 'Plan cardio', dia: 'Lunes', descripcion: null, por_dias: true, dias_titulos: {},
+    routine_blocks: [block(0, 3)],
+  }
+
+  it('names a plan day by its weekday', () => {
+    const all = toWorkouts([plan, legacy])
+    expect(all.map(w => workoutLabel(w, all))).toEqual(['Lunes', 'Miércoles', 'Movilidad'])
+  })
+
+  it('adds the plan when two plans train the same weekday', () => {
+    const all = toWorkouts([plan, cardio])
+    expect(all.map(w => workoutLabel(w, all))).toEqual(['Lunes · Plan fuerza', 'Miércoles', 'Lunes · Plan cardio'])
+  })
+
+  it('counts no exercises for blocks that came without their count', () => {
+    const bare = { ...legacy, routine_blocks: [{ dia: null }] } as unknown as AssignedRoutine
+    expect(toWorkouts([bare])).toMatchObject([{ exercises: 0 }])
   })
 })

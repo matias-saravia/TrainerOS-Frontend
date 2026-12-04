@@ -809,6 +809,11 @@ export type Database = {
         | "Tríceps"
         | "Core"
         | "Glúteos"
+        | "Pantorrillas"
+        | "Antebrazos"
+        | "Cuerpo completo"
+        | "Cardio"
+        | "Movilidad"
       plan_tier: "basico" | "estandar" | "premium" | "personalizado"
       session_status: "pending" | "in-progress" | "completed"
       user_role: "trainer" | "client"
@@ -954,6 +959,11 @@ export const Constants = {
         "Tríceps",
         "Core",
         "Glúteos",
+        "Pantorrillas",
+        "Antebrazos",
+        "Cuerpo completo",
+        "Cardio",
+        "Movilidad",
       ],
       plan_tier: ["basico", "estandar", "premium", "personalizado"],
       session_status: ["pending", "in-progress", "completed"],

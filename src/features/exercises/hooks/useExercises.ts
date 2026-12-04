@@ -3,6 +3,7 @@ import { supabase } from '../../../lib/supabase'
 import type { Tables, InsertTables, UpdateTables } from '../../../lib/supabase'
 import { exerciseKeys } from '../../../lib/queryKeys'
 import type { Database } from '../../../types/database.types'
+import { fetchAllPages } from '../../../utils/pages'
 
 export type ExerciseRow = Tables<'exercises'>
 export type ExerciseInsert = InsertTables<'exercises'>
@@ -13,6 +14,10 @@ export interface UpdateExerciseInput {
   data: ExerciseUpdate
 }
 
+// The API caps each response (max_rows, 1000 by default), and the general
+// library alone is over 1000: read it in pages.
+const PAGE_SIZE = 1000
+
 /**
  * Hook to fetch all exercises, optionally filtered by muscle group.
  * Ordered by exercise name ascending.
@@ -20,27 +25,31 @@ export interface UpdateExerciseInput {
 export function useExercises(muscleGroup?: string) {
   return useQuery({
     queryKey: exerciseKeys.list(muscleGroup),
-    queryFn: async (): Promise<ExerciseRow[]> => {
-      let query = supabase
-        .from('exercises')
-        .select('*')
-        .order('nombre')
+    queryFn: (): Promise<ExerciseRow[]> =>
+      fetchAllPages(async (from, to) => {
+        // Ordered by id too, so a page boundary never splits two equal names
+        let query = supabase
+          .from('exercises')
+          .select('*', { count: 'exact' })
+          .order('nombre')
+          .order('id')
+          .range(from, to)
 
-      if (muscleGroup && muscleGroup !== 'todos') {
-        query = query.eq(
-          'grupo_muscular',
-          muscleGroup as Database['public']['Enums']['muscle_group']
-        )
-      }
+        if (muscleGroup && muscleGroup !== 'todos') {
+          query = query.eq(
+            'grupo_muscular',
+            muscleGroup as Database['public']['Enums']['muscle_group']
+          )
+        }
 
-      const { data, error } = await query
-
-      if (error) {
-        throw error
-      }
-
-      return data ?? []
-    },
+        const { data, count, error } = await query
+        if (error) {
+          throw error
+        }
+        return { data, count }
+      }, PAGE_SIZE),
+    // The library changes rarely: don't refetch a thousand rows on every visit
+    staleTime: 5 * 60_000,
   })
 }
 

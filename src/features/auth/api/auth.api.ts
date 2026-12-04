@@ -107,8 +107,6 @@ export async function registerClient(
   datos: ClientSignup,
   remember: boolean,
 ): Promise<'confirm' | 'confirm_unsent' | 'exists' | 'not_found' | 'rate_limited'> {
-  // After confirming, the link signs the student in: remember the choice now
-  setRememberSession(remember)
   const { data, error } = await supabase.functions.invoke('request-client-access', {
     body: { slug, email: email.trim().toLowerCase(), action: 'register', password, datos, hoy: dayKey(new Date()) },
   })
@@ -116,8 +114,10 @@ export async function registerClient(
     if (isRateLimited(error)) return 'rate_limited'
     throw error
   }
-  if (data.status === 'confirm') return data.sent === false ? 'confirm_unsent' : 'confirm'
-  return data.status
+  if (data.status !== 'confirm') return data.status
+  // Signed up: the confirmation link signs the student in, so remember the choice now
+  setRememberSession(remember)
+  return data.sent === false ? 'confirm_unsent' : 'confirm'
 }
 
 /** Emails the confirmation link of a sign-up again. */

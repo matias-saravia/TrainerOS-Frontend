@@ -268,11 +268,30 @@ async function register(admin: SupabaseClient, appUrl: string, slug: string, ema
   return { status: 'confirm', sent }
 }
 
+// Only for an unconfirmed student of this trainer: a trainer's link never mails
+// someone who is not theirs. Others get the same answer as a failed send, so the
+// reply does not tell whose student an address is.
 async function resendConfirmation(admin: SupabaseClient, appUrl: string, slug: string, email: string) {
-  const access = await eligibility(admin, slug, email)
-  if (access.kind === 'not_found') return { status: 'not_found' }
+  const { data: trainer, error: trainerError } = await admin
+    .from('profiles')
+    .select('id')
+    .eq('slug', slug)
+    .eq('role', 'trainer')
+    .maybeSingle()
+  if (trainerError) throw trainerError
+  if (!trainer) return { status: 'not_found' }
+
   const account = await accountState(admin, email)
   if (!account || account.confirmed) return { status: 'exists' }
+
+  const { count, error: clientError } = await admin
+    .from('clients')
+    .select('id', { count: 'exact', head: true })
+    .eq('trainer_id', trainer.id)
+    .eq('user_id', account.userId)
+  if (clientError) throw clientError
+  if (!count) return { status: 'confirm', sent: false }
+
   return { status: 'confirm', sent: await sendConfirmation(admin, appUrl, slug, email) }
 }
 

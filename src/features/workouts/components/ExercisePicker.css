@@ -61,29 +61,38 @@
   flex-wrap: wrap;
 }
 
-.ep-chip {
-  padding: 4px 10px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-outline-var);
+.exercise-picker__group {
+  width: 100%;
+  padding: 8px 10px;
   background: var(--color-surface-card);
+  border: 1px solid var(--color-outline-var);
+  border-radius: var(--radius-sm);
   font-family: var(--font-body);
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--color-on-surface-var);
-  cursor: pointer;
-  transition: all 0.15s;
-  white-space: nowrap;
+  font-size: 13px;
+  color: var(--color-on-surface);
 }
 
-.ep-chip:hover {
-  border-color: var(--color-dusty-blue);
+.exercise-picker__group:focus {
+  outline: 2px solid var(--color-midnight-blue);
+  outline-offset: -1px;
+}
+
+/* Below the scrolling list, so it stays in reach */
+.exercise-picker__more {
+  margin: 8px 20px 16px;
+  padding: 8px;
+  border: 1px dashed var(--color-outline-var);
+  border-radius: var(--radius-md);
+  background: none;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
   color: var(--color-midnight-blue);
+  cursor: pointer;
 }
 
-.ep-chip--active {
-  background: var(--color-midnight-blue);
-  border-color: var(--color-midnight-blue);
-  color: #ffffff;
+.exercise-picker__more:hover {
+  border-color: var(--color-dusty-blue);
 }
 
 /* List */
@@ -97,8 +106,12 @@
 }
 
 .exercise-picker__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
   text-align: center;
-  padding: 20px 0;
+  padding: 20px;
   font-size: 13px;
   color: var(--color-dusty-blue);
 }
@@ -155,9 +168,13 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--color-midnight-blue);
-  white-space: nowrap;
+  /* Library names run long ("Fondos en paralelas con excéntrica lenta"): two lines, then cut */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .ep-item__meta {
@@ -192,7 +209,6 @@
 .ep-item { background: var(--color-surface); }
 .ep-item__name { font-size: 15px; font-weight: 700; }
 
-.ep-chip { font-size: 13px; }
 .exercise-picker__list { gap: 0; }
 .ep-item { border: 0; border-bottom: 1px solid var(--color-rule); border-radius: 0; }
 .ep-item__meta { font-size: 13px; }

@@ -7,24 +7,31 @@ import type { Tables } from '../../../lib/supabase'
 import ExerciseCard from '../components/ExerciseCard'
 import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import ErrorState from '../../../components/ErrorState'
+import { LIST_STEP, matchesSearch } from '../search'
 import './ExerciseBankPage.css'
+
+// 'Míos': only the trainer's own exercises, of any group
+type Filter = MuscleGroup | 'Todos' | 'Míos'
+const FILTERS: Filter[] = ['Todos', 'Míos', ...MUSCLE_GROUPS]
 
 export default function ExerciseBankPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
-  const [activeFilter, setActiveFilter] = useState<MuscleGroup | 'Todos'>('Todos')
+  const [activeFilter, setActiveFilter] = useState<Filter>('Todos')
 
-  const muscleQuery = activeFilter === 'Todos' ? undefined : activeFilter
+  const muscleQuery = activeFilter === 'Todos' || activeFilter === 'Míos' ? undefined : activeFilter
   const { data: exercises = [], isLoading, error, refetch } = useExercises(muscleQuery)
 
-  const filtered = useMemo(() => {
-    if (search.trim() === '') return exercises
-    const q = search.toLowerCase()
-    return exercises.filter(ex =>
-      ex.nombre.toLowerCase().includes(q) ||
-      ex.grupo_muscular.toLowerCase().includes(q)
-    )
-  }, [exercises, search])
+  const filtered = useMemo(
+    () => exercises.filter(ex => (activeFilter !== 'Míos' || ex.trainer_id) && matchesSearch(ex, search)),
+    [exercises, search, activeFilter],
+  )
+
+  // The library has over a thousand exercises: show them a page at a time.
+  // The count starts over whenever the search or the filter changes.
+  const listKey = `${activeFilter}|${search}`
+  const [shown, setShown] = useState({ key: listKey, count: LIST_STEP })
+  const visible = shown.key === listKey ? shown.count : LIST_STEP
 
   const handleEdit = (ex: Tables<'exercises'>) => {
     navigate(`/admin/entrenamientos/ejercicios/${ex.id}/editar`)
@@ -67,13 +74,13 @@ export default function ExerciseBankPage() {
             />
           </div>
           <div className="tab-row" role="tablist" aria-label="Filtrar por grupo muscular">
-            {(['Todos', ...MUSCLE_GROUPS] as const).map(g => (
+            {FILTERS.map(g => (
               <button
                 key={g}
                 role="tab"
                 aria-selected={activeFilter === g}
                 className={`tab-btn${activeFilter === g ? ' tab-btn--active' : ''}`}
-                onClick={() => setActiveFilter(g as MuscleGroup | 'Todos')}
+                onClick={() => setActiveFilter(g)}
               >
                 {g}
               </button>
@@ -85,7 +92,11 @@ export default function ExerciseBankPage() {
           <LoadingSkeleton count={6} variant="list" />
         ) : filtered.length === 0 ? (
           <div className="exercise-bank__empty">
-            <p>No encontramos ejercicios con esa búsqueda.</p>
+            <p>
+              {activeFilter === 'Míos' && search.trim() === ''
+                ? 'Todavía no creaste ejercicios propios. Los generales ya están en "Todos".'
+                : 'No encontramos ejercicios con esa búsqueda.'}
+            </p>
             <button
               className="btn-primary"
               onClick={() => navigate('/admin/entrenamientos/ejercicios/nuevo')}
@@ -95,6 +106,10 @@ export default function ExerciseBankPage() {
             </button>
           </div>
         ) : (
+          <>
+          <p className="exercise-bank__count" aria-live="polite">
+            {filtered.length === 1 ? '1 ejercicio' : `${filtered.length} ejercicios`}
+          </p>
           <table className="hoja">
             <thead>
               <tr>
@@ -106,11 +121,22 @@ export default function ExerciseBankPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map(ex => (
+              {filtered.slice(0, visible).map(ex => (
                 <ExerciseCard key={ex.id} exercise={ex} onEdit={ex.trainer_id ? handleEdit : undefined} />
               ))}
             </tbody>
           </table>
+          {filtered.length > visible && (
+            <div className="exercise-bank__more">
+              <button
+                className="btn-secondary"
+                onClick={() => setShown({ key: listKey, count: visible + LIST_STEP })}
+              >
+                Mostrar más ({filtered.length - visible} restantes)
+              </button>
+            </div>
+          )}
+          </>
         )}
       </section>
     </div>
