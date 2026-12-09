@@ -67,12 +67,12 @@ const faqs = [
   },
 ]
 
-/** The questions above, for search engines */
+/** The questions above, for search engines. As raw HTML, so the prerendered page keeps the quotes. */
 const faqSchema = JSON.stringify({
   '@context': 'https://schema.org',
   '@type': 'FAQPage',
   mainEntity: faqs.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
-})
+}).replace(/</g, '\\u003c') // a closing script tag inside an answer can't end this one
 
 /** Index for staggering rows when the scroll-driven path is not available */
 const order = (i: number) => ({ '--i': i }) as CSSProperties
@@ -235,7 +235,7 @@ export default function LandingPage() {
             </details>
           ))}
         </div>
-        <script type="application/ld+json">{faqSchema}</script>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: faqSchema }} />
         <p className="landing-faq__more">
           ¿Te quedó otra duda? Mirá el <a href={MANUAL_URL}>manual de uso</a>, paso a paso y con capturas, o{' '}
           <a href="mailto:tucoding15@gmail.com">escribinos</a>.

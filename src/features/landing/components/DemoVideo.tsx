@@ -1,7 +1,14 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 
 const SRC = '/demo/traineros-demo.mp4'
 const POSTER = '/demo/traineros-demo.jpg'
+
+const REDUCED = '(prefers-reduced-motion: reduce)'
+const subscribeReduced = (change: () => void) => {
+  const query = window.matchMedia(REDUCED)
+  query.addEventListener('change', change)
+  return () => query.removeEventListener('change', change)
+}
 
 /**
  * The app demo (made with Remotion, in the video/ project). It is silent and
@@ -10,10 +17,15 @@ const POSTER = '/demo/traineros-demo.jpg'
  */
 export default function DemoVideo() {
   const video = useRef<HTMLVideoElement>(null)
-  // Controls instead of autoplay: reduced motion, no observer, or the browser refused to play
-  const [manual, setManual] = useState(
-    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window),
+  // Controls instead of autoplay: reduced motion, no observer, or the browser refused to play.
+  // The prerendered landing assumes autoplay; the browser's answer comes right after.
+  const cannotAutoplay = useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED).matches || !('IntersectionObserver' in window),
+    () => false,
   )
+  const [refused, setRefused] = useState(false)
+  const manual = cannotAutoplay || refused
 
   useEffect(() => {
     const el = video.current
@@ -21,7 +33,7 @@ export default function DemoVideo() {
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) el.play().catch(() => setManual(true))
+        if (entry.isIntersecting) el.play().catch(() => setRefused(true))
         else el.pause()
       },
       { threshold: 0.4 },

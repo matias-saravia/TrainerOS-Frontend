@@ -35,6 +35,28 @@ export function setRememberSession(remember: boolean) {
   }
 }
 
+/**
+ * Whether a session is stored, before Supabase has read it: the page can tell a
+ * visitor (show the landing at once) from someone signed in (wait for the redirect).
+ */
+export function hasStoredSession(): boolean {
+  const stored = (kind: 'local' | 'session') => {
+    const s = store(kind)
+    if (!s) return false
+    for (let i = 0; i < s.length; i++) {
+      const key = s.key(i)
+      if (key?.startsWith('sb-') && key.endsWith('-auth-token')) return true
+    }
+    return false
+  }
+  return stored('local') || stored('session')
+}
+
+/** A sign-in coming back from Google or an email link: its tokens or error are in the URL. */
+export function isAuthReturn(): boolean {
+  return /access_token|error|[?&]code=/.test(window.location.hash + window.location.search)
+}
+
 const sessionStorageAdapter = {
   getItem: (key: string) => store('local')?.getItem(key) ?? store('session')?.getItem(key) ?? null,
   setItem: (key: string, value: string) => {
