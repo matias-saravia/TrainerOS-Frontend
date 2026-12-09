@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+# Behind sign-in: nothing to index
+Disallow: /admin
+Disallow: /alumno
+Disallow: /vista-alumno
+
+Sitemap: https://www.traineros.com.ar/sitemap.xml
