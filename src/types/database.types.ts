@@ -200,6 +200,7 @@ export type Database = {
       }
       exercises: {
         Row: {
+          base_exercise_id: string | null
           created_at: string
           dificultad: Database["public"]["Enums"]["exercise_difficulty"]
           duracion_estimada: number | null
@@ -216,6 +217,7 @@ export type Database = {
           video_url: string | null
         }
         Insert: {
+          base_exercise_id?: string | null
           created_at?: string
           dificultad?: Database["public"]["Enums"]["exercise_difficulty"]
           duracion_estimada?: number | null
@@ -232,6 +234,7 @@ export type Database = {
           video_url?: string | null
         }
         Update: {
+          base_exercise_id?: string | null
           created_at?: string
           dificultad?: Database["public"]["Enums"]["exercise_difficulty"]
           duracion_estimada?: number | null
@@ -248,6 +251,13 @@ export type Database = {
           video_url?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "exercises_base_exercise_id_fkey"
+            columns: ["base_exercise_id"]
+            isOneToOne: false
+            referencedRelation: "exercises"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "exercises_trainer_id_fkey"
             columns: ["trainer_id"]
@@ -797,6 +807,39 @@ export type Database = {
           p_routine_id: string
         }
         Returns: string
+      }
+      save_trainer_exercise: {
+        Args: {
+          p_dificultad: Database["public"]["Enums"]["exercise_difficulty"]
+          p_exercise_id: string
+          p_grupo_muscular: Database["public"]["Enums"]["muscle_group"]
+          p_instrucciones: string[]
+          p_nombre: string
+          p_video_url?: string
+        }
+        Returns: {
+          base_exercise_id: string | null
+          created_at: string
+          dificultad: Database["public"]["Enums"]["exercise_difficulty"]
+          duracion_estimada: number | null
+          grupo_muscular: Database["public"]["Enums"]["muscle_group"]
+          grupos_secundarios:
+            | Database["public"]["Enums"]["muscle_group"][]
+            | null
+          id: string
+          imagen_url: string | null
+          instrucciones: string[]
+          nombre: string
+          series_default: number | null
+          trainer_id: string | null
+          video_url: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "exercises"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       start_workout_session: {
         Args: { p_dia?: number; p_fecha?: string; p_routine_id: string }

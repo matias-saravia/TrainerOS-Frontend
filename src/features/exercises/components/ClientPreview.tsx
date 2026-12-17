@@ -1,27 +1,21 @@
-import { useState } from 'react'
+import { ExternalLink } from 'lucide-react'
 import type { Exercise } from '../api/exercises.api'
+import { parseVideoUrl } from '../../../utils/video'
 import './ClientPreview.css'
 
 interface ClientPreviewProps {
   exercise: Partial<Exercise> & { nombre?: string }
 }
 
+/** Preview embeds should not autoplay sound while the trainer is editing. */
+function previewEmbedUrl(embedUrl: string): string {
+  return embedUrl.replace(/([?&])autoplay=1\b/i, '$1autoplay=0')
+}
+
 export default function ClientPreview({ exercise }: ClientPreviewProps) {
-  const [videoError, setVideoError] = useState(false)
-  const hasVideo = exercise.videoUrl && !videoError
-
-  // Extract YouTube embed URL
-  const getEmbedUrl = (url: string): string | null => {
-    try {
-      const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\s]+)/)
-      if (match) return `https://www.youtube.com/embed/${match[1]}`
-      return null
-    } catch {
-      return null
-    }
-  }
-
-  const embedUrl = exercise.videoUrl ? getEmbedUrl(exercise.videoUrl) : null
+  const video = parseVideoUrl(exercise.videoUrl)
+  const hasVideo = video.type !== 'none' && Boolean(video.rawUrl)
+  const embedSrc = video.embedUrl ? previewEmbedUrl(video.embedUrl) : null
 
   return (
     <aside className="client-preview">
@@ -61,22 +55,37 @@ export default function ClientPreview({ exercise }: ClientPreviewProps) {
 
         {/* Video, only when the exercise has one */}
         {hasVideo && (
-        <div className="client-preview__media">
-          {embedUrl && !videoError ? (
-            <iframe
-              src={embedUrl}
-              title="Exercise video"
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope"
-              allowFullScreen
-              onError={() => setVideoError(true)}
-            />
-          ) : hasVideo ? (
-            <div className="client-preview__media-placeholder">
-              <div className="client-preview__play-btn">▶</div>
-            </div>
-          ) : null}
-        </div>
+          <div className="client-preview__media">
+            {embedSrc && (video.type === 'youtube' || video.type === 'vimeo') ? (
+              <iframe
+                src={embedSrc}
+                title="Vista previa del video"
+                frameBorder="0"
+                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : video.type === 'direct' && video.rawUrl ? (
+              <video
+                src={video.rawUrl}
+                controls
+                playsInline
+                preload="metadata"
+                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+              />
+            ) : (
+              <div className="client-preview__media-placeholder">
+                <a
+                  href={video.rawUrl ?? '#'}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="client-preview__external"
+                >
+                  <ExternalLink size={16} strokeWidth={1.75} />
+                  <span>Abrir video externo</span>
+                </a>
+              </div>
+            )}
+          </div>
         )}
 
         {/* Instructions */}

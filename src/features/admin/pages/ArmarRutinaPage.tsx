@@ -5,6 +5,7 @@ import { useRoutineBuilder } from '../../../features/workouts/hooks/useRoutineBu
 import { useRoutine, useSaveRoutine } from '../../../features/workouts/hooks/useRoutines'
 import ExercisePicker from '../../../features/workouts/components/ExercisePicker'
 import RoutineBuilder from '../../../features/workouts/components/RoutineBuilder'
+import ExerciseEditModal from '../../../features/exercises/components/ExerciseEditModal'
 import ErrorState from '../../../components/ErrorState'
 import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import { makeId } from '../../../features/workouts/api/workouts.api'
@@ -40,6 +41,7 @@ export default function ArmarRutinaPage() {
   const assignRoutine = useAssignRoutine()
   const [isPickerOpen, setIsPickerOpen] = useState(false) // mobile drawer state
   const [pickerTargetBlockId, setPickerTargetBlockId] = useState<string | null>(null)
+  const [editingExercise, setEditingExercise] = useState<Tables<'exercises'> | null>(null)
   const [validationError, setValidationError] = useState<string | null>(null)
   const [routineTitle, setRoutineTitle] = useState('Nueva rutina')
   // Routines without days (made before weekly plans): the days they are trained
@@ -64,6 +66,7 @@ export default function ArmarRutinaPage() {
     removeBlock,
     removeExerciseFromBlock,
     updateSetsReps,
+    replaceExercise,
     moveBlock,
     totalExercises,
     estimatedMinutes,
@@ -242,6 +245,7 @@ export default function ArmarRutinaPage() {
       onMoveBlock={moveBlock}
       onRemoveExercise={removeExerciseFromBlock}
       onUpdateSetsReps={updateSetsReps}
+      onEditExercise={setEditingExercise}
       onFinalize={handleFinalize}
       totalExercises={totalExercises}
       estimatedMinutes={estimatedMinutes}
@@ -374,7 +378,7 @@ export default function ArmarRutinaPage() {
               <button type="button" onClick={() => setPickerTargetBlockId(null)}>Cancelar</button>
             </div>
           )}
-          <ExercisePicker onAdd={handleAddFromPicker} />
+          <ExercisePicker onAdd={handleAddFromPicker} onEditExercise={setEditingExercise} />
         </div>
 
         {/* Right panel: Routine Builder canvas */}
@@ -444,10 +448,22 @@ export default function ArmarRutinaPage() {
               </button>
             </div>
             <div className="armar-rutina__sheet-body">
-              <ExercisePicker onAdd={handleAddFromPicker} />
+              <ExercisePicker onAdd={handleAddFromPicker} onEditExercise={setEditingExercise} />
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Quick Exercise / Video Edit Modal ── */}
+      {editingExercise && (
+        <ExerciseEditModal
+          exercise={editingExercise}
+          onSaved={(previousId, updated) => {
+            replaceExercise(previousId, updated)
+            setEditingExercise(null)
+          }}
+          onClose={() => setEditingExercise(null)}
+        />
       )}
 
     </div>

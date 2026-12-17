@@ -16,6 +16,7 @@ interface RoutineBuilderProps {
   onMoveBlock: (fromIndex: number, toIndex: number) => void
   onRemoveExercise: (blockId: string, exerciseId: string) => void
   onUpdateSetsReps: (blockId: string, exerciseId: string, sets: number, reps: string) => void
+  onEditExercise?: (exercise: Tables<'exercises'>) => void
   onFinalize: () => void
   totalExercises: number
   estimatedMinutes: number
@@ -33,6 +34,7 @@ export default function RoutineBuilder({
   onMoveBlock,
   onRemoveExercise,
   onUpdateSetsReps,
+  onEditExercise,
   onFinalize,
   totalExercises,
   estimatedMinutes,
@@ -138,6 +140,7 @@ export default function RoutineBuilder({
                   onUpdateSetsReps={(exId, sets, reps) =>
                     onUpdateSetsReps(block.id, exId, sets, reps)
                   }
+                  onEditExercise={onEditExercise}
                   onAddExercise={() => onAddToBlock(block.id)}
                 />
                 {/* Shown while dragging over the block: where the exercise lands */}

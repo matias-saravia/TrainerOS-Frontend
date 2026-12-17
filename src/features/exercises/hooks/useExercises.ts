@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../../lib/supabase'
 import type { Tables, InsertTables, UpdateTables } from '../../../lib/supabase'
-import { exerciseKeys } from '../../../lib/queryKeys'
+import { exerciseKeys, routineKeys, sessionKeys } from '../../../lib/queryKeys'
 import type { Database } from '../../../types/database.types'
 import { fetchAllPages } from '../../../utils/pages'
 
@@ -12,6 +12,15 @@ export type ExerciseUpdate = UpdateTables<'exercises'>
 export interface UpdateExerciseInput {
   id: string
   data: ExerciseUpdate
+}
+
+export interface SaveTrainerExerciseInput {
+  id: string
+  nombre: string
+  grupo_muscular: Database['public']['Enums']['muscle_group']
+  dificultad: Database['public']['Enums']['exercise_difficulty']
+  instrucciones: string[]
+  video_url: string | null
 }
 
 // The API caps each response (max_rows, 1000 by default), and the general
@@ -127,6 +136,39 @@ export function useUpdateExercise() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: exerciseKeys.all })
+    },
+  })
+}
+
+/**
+ * Mutation hook to save edits to either a trainer's own exercise or a preloaded
+ * global exercise. For global exercises, creates/updates a per-trainer customized
+ * copy and re-points the trainer's routines, sessions, and client weight history.
+ */
+export function useSaveTrainerExercise() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (input: SaveTrainerExerciseInput): Promise<ExerciseRow> => {
+      const { data, error } = await supabase.rpc('save_trainer_exercise', {
+        p_exercise_id: input.id,
+        p_nombre: input.nombre,
+        p_grupo_muscular: input.grupo_muscular,
+        p_dificultad: input.dificultad,
+        p_instrucciones: input.instrucciones,
+        p_video_url: input.video_url ?? undefined,
+      })
+
+      if (error) {
+        throw error
+      }
+
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: exerciseKeys.all })
+      queryClient.invalidateQueries({ queryKey: routineKeys.all })
+      queryClient.invalidateQueries({ queryKey: sessionKeys.all })
     },
   })
 }

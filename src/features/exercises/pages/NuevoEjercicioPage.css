@@ -311,3 +311,6 @@ select.ne-input { cursor: pointer; }
 .ne-input--error { border-color: var(--color-error); }
 .ne-hint { font-style: normal; font-size: 14px; color: var(--color-on-surface-var); }
 .ne-input::placeholder { opacity: 1; }
+.ne-global-notice { display: flex; align-items: center; gap: 10px; margin: 0 var(--gutter) 4px; padding: 10px 14px; border: 1px solid var(--color-ivory); border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-midnight-blue); font-size: 14px; }
+.ne-global-notice svg { flex-shrink: 0; color: var(--color-dusty-blue); }
+@media (max-width: 767px) { .ne-global-notice { margin: 12px 16px 0; } }

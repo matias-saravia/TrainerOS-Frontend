@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ChevronDown, ChevronUp, Plus, X, Dumbbell } from 'lucide-react'
+import { ChevronDown, ChevronUp, Plus, X, Dumbbell, Video } from 'lucide-react'
 import type { Block, BlockExercise } from '../api/workouts.api'
+import type { Tables } from '../../../lib/supabase'
 import SetRepEditor from './SetRepEditor'
 import './BlockCard.css'
 
@@ -9,6 +10,7 @@ interface BlockCardProps {
   onRemoveBlock: () => void
   onRemoveExercise: (exerciseId: string) => void
   onUpdateSetsReps: (exerciseId: string, sets: number, reps: string) => void
+  onEditExercise?: (exercise: Tables<'exercises'>) => void
   onAddExercise?: () => void
   /** Move the block one place up or down; missing at the ends */
   onMoveUp?: () => void
@@ -20,6 +22,7 @@ export default function BlockCard({
   onRemoveBlock,
   onRemoveExercise,
   onUpdateSetsReps,
+  onEditExercise,
   onAddExercise,
   onMoveUp,
   onMoveDown,
@@ -72,6 +75,7 @@ export default function BlockCard({
               blockExercise={be}
               indexLabel={isSuperset ? `${block.label}${idx + 1}` : undefined}
               onEdit={() => setEditingExercise(be)}
+              onEditVideo={onEditExercise ? () => onEditExercise(be.exercise) : undefined}
               onRemove={() => onRemoveExercise(be.id)}
             />
           ))}
@@ -97,14 +101,17 @@ function ExerciseRow({
   blockExercise,
   indexLabel,
   onEdit,
+  onEditVideo,
   onRemove,
 }: {
   blockExercise: BlockExercise
   indexLabel?: string
   onEdit: () => void
+  onEditVideo?: () => void
   onRemove: () => void
 }) {
   const { exercise, sets, reps } = blockExercise
+  const hasVideo = Boolean(exercise.video_url?.trim())
 
   return (
     <div className="block-ex-row">
@@ -121,15 +128,13 @@ function ExerciseRow({
       {/* Info */}
       <div className="block-ex-row__info">
         <span className="block-ex-row__name">{exercise.nombre}</span>
-        {blockExercise.tempo && (
-          <span className="block-ex-row__detail">
+        <span className="block-ex-row__detail">
+          <span>
             {exercise.grupo_muscular}
             {blockExercise.tempo ? `, tempo ${blockExercise.tempo}` : ''}
           </span>
-        )}
-        {!blockExercise.tempo && (
-          <span className="block-ex-row__detail">{exercise.grupo_muscular}</span>
-        )}
+          {hasVideo && <span className="block-ex-row__video-tag">Con video</span>}
+        </span>
       </div>
 
       {/* Sets × Reps */}
@@ -139,11 +144,26 @@ function ExerciseRow({
         <span className="block-ex-row__reps">{reps}</span>
       </div>
 
-      {/* Edit button */}
+      {/* Edit video / exercise button */}
+      {onEditVideo && (
+        <button
+          type="button"
+          className={`block-ex-row__video${hasVideo ? ' block-ex-row__video--active' : ''}`}
+          onClick={onEditVideo}
+          aria-label={hasVideo ? `Editar video de ${exercise.nombre}` : `Agregar video a ${exercise.nombre}`}
+          title={hasVideo ? 'Editar video y técnica' : 'Agregar video o editar ejercicio'}
+        >
+          <Video size={14} strokeWidth={1.75} />
+        </button>
+      )}
+
+      {/* Edit sets & reps button */}
       <button
+        type="button"
         className="block-ex-row__edit"
         onClick={onEdit}
-        aria-label={`Editar ${exercise.nombre}`}
+        aria-label={`Editar series y repeticiones de ${exercise.nombre}`}
+        title="Editar series y repeticiones"
       >
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
@@ -153,6 +173,7 @@ function ExerciseRow({
 
       {/* Remove exercise (visible on hover or mobile) */}
       <button
+        type="button"
         className="block-ex-row__remove"
         onClick={onRemove}
         aria-label={`Quitar ${exercise.nombre}`}

@@ -28,6 +28,8 @@ interface UseRoutineBuilderReturn {
   removeBlock: (blockId: string) => void
   removeExerciseFromBlock: (blockId: string, exerciseId: string) => void
   updateSetsReps: (blockId: string, exerciseId: string, sets: number, reps: string) => void
+  /** Updates an exercise across all blocks after the trainer edits or customizes it */
+  replaceExercise: (previousId: string, updated: Tables<'exercises'>) => void
   /** Moves a block within the day being edited */
   moveBlock: (fromIndex: number, toIndex: number) => void
   /** Exercises and minutes of the day being edited */
@@ -112,6 +114,19 @@ export function useRoutineBuilder(initialName = '', initialDay: BuilderDay = nul
     )
   }, [])
 
+  const replaceExercise = useCallback((previousId: string, updated: Tables<'exercises'>) => {
+    setAllBlocks(prev =>
+      prev.map(b => ({
+        ...b,
+        exercises: b.exercises.map(e =>
+          e.exercise.id === previousId || e.exercise.id === updated.id
+            ? { ...e, exercise: updated }
+            : e,
+        ),
+      })),
+    )
+  }, [])
+
   // Reorder within the day: the indexes are positions in that day's list
   const moveBlock = useCallback((fromIndex: number, toIndex: number) => {
     setAllBlocks(prev => {
@@ -142,6 +157,7 @@ export function useRoutineBuilder(initialName = '', initialDay: BuilderDay = nul
     removeBlock,
     removeExerciseFromBlock,
     updateSetsReps,
+    replaceExercise,
     moveBlock,
     totalExercises: blocks.reduce((sum, b) => sum + b.exercises.length, 0),
     estimatedMinutes: minutesFor(blocks),
