@@ -1,13 +1,15 @@
-import { Pencil, Video } from 'lucide-react'
+import { Pencil, Plus, Video } from 'lucide-react'
 import type { Tables } from '../../../lib/supabase'
 import './ExerciseCard.css'
 
 interface ExerciseCardProps {
   exercise: Tables<'exercises'>
   onEdit?: (ex: Tables<'exercises'>) => void
+  /** Shown on exercises without a video: opens the quick editor on the link field */
+  onAddVideo?: (ex: Tables<'exercises'>) => void
 }
 
-export default function ExerciseCard({ exercise, onEdit }: ExerciseCardProps) {
+export default function ExerciseCard({ exercise, onEdit, onAddVideo }: ExerciseCardProps) {
   const hasVideo = Boolean(exercise.video_url?.trim())
 
   return (
@@ -31,6 +33,18 @@ export default function ExerciseCard({ exercise, onEdit }: ExerciseCardProps) {
       <td className="exercise-row__level">{exercise.dificultad}</td>
       <td className="exercise-row__howto">{exercise.instrucciones[0]}</td>
       <td className="hoja__end">
+        {!hasVideo && onAddVideo && (
+          <button
+            type="button"
+            className="exercise-row__add-video"
+            onClick={() => onAddVideo(exercise)}
+            aria-label={`Agregar video a ${exercise.nombre}`}
+            title="Pegá un link de YouTube o Vimeo"
+          >
+            <Plus size={13} strokeWidth={2} aria-hidden="true" />
+            Video
+          </button>
+        )}
         {onEdit && (
           <button
             className="icon-action-btn"

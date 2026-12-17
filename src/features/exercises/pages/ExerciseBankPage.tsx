@@ -5,6 +5,7 @@ import { MUSCLE_GROUPS, type MuscleGroup } from '../api/exercises.api'
 import { useExercises } from '../hooks/useExercises'
 import type { Tables } from '../../../lib/supabase'
 import ExerciseCard from '../components/ExerciseCard'
+import ExerciseEditModal from '../components/ExerciseEditModal'
 import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import ErrorState from '../../../components/ErrorState'
 import { LIST_STEP, matchesSearch } from '../search'
@@ -40,6 +41,9 @@ export default function ExerciseBankPage() {
   const listKey = `${activeFilter}|${search}`
   const [shown, setShown] = useState({ key: listKey, count: LIST_STEP })
   const visible = shown.key === listKey ? shown.count : LIST_STEP
+
+  // "Agregar video": the quick editor, with the link field focused
+  const [videoFor, setVideoFor] = useState<Tables<'exercises'> | null>(null)
 
   const handleEdit = (ex: Tables<'exercises'>) => {
     navigate(`/admin/entrenamientos/ejercicios/${ex.id}/editar`)
@@ -132,7 +136,7 @@ export default function ExerciseBankPage() {
             </thead>
             <tbody>
               {filtered.slice(0, visible).map(ex => (
-                <ExerciseCard key={ex.id} exercise={ex} onEdit={handleEdit} />
+                <ExerciseCard key={ex.id} exercise={ex} onEdit={handleEdit} onAddVideo={setVideoFor} />
               ))}
             </tbody>
           </table>
@@ -149,6 +153,9 @@ export default function ExerciseBankPage() {
           </>
         )}
       </section>
+      {videoFor && (
+        <ExerciseEditModal exercise={videoFor} onSaved={() => setVideoFor(null)} onClose={() => setVideoFor(null)} />
+      )}
     </div>
   )
 }
