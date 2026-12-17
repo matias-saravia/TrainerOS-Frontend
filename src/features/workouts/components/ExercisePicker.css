@@ -263,6 +263,9 @@
   font-weight: 700;
 }
 
+.ep-item__video-add { padding: 0 6px; border: 1px dashed var(--color-ivory); border-radius: var(--radius-sm); background: none; font-family: inherit; font-size: 11px; font-weight: 700; line-height: 18px; color: var(--color-dusty-blue); cursor: pointer; }
+.ep-item__video-add:hover { border-style: solid; border-color: var(--color-midnight-blue); color: var(--color-midnight-blue); }
+
 .ep-item__actions {
   display: flex;
   align-items: center;
