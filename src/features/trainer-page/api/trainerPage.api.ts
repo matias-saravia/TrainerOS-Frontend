@@ -98,15 +98,24 @@ export async function uploadLandingImage(trainerId: string, image: Blob): Promis
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }
 
+/** A photo younger than this is never cleaned up: it may still be on its way into the draft. */
+const CLEANUP_MIN_AGE_MS = 15 * 60_000
+
 /**
- * Deletes the trainer's photos that neither the draft nor the published page
- * use. Best effort: a failure here never blocks publishing.
+ * Deletes the trainer's photos that none of the given pages use. Photos
+ * uploaded in the last minutes stay: an upload that finishes while this runs
+ * has not reached the draft yet. Best effort: a failure here never blocks
+ * publishing.
  */
-export async function removeUnusedImages(trainerId: string, docs: PageDoc[]): Promise<void> {
+export async function removeUnusedImages(trainerId: string, docs: PageDoc[], now = Date.now()): Promise<void> {
   const used = new Set(docs.flatMap(collectImages))
   const { data, error } = await supabase.storage.from(BUCKET).list(trainerId, { limit: 1000 })
   if (error || !data) return
   const unused = data
+    .filter(f => {
+      const created = Date.parse(f.created_at ?? '')
+      return Number.isFinite(created) && now - created > CLEANUP_MIN_AGE_MS
+    })
     .map(f => `${trainerId}/${f.name}`)
     .filter(path => !used.has(`${IMAGE_BASE}${path}`))
   if (unused.length) await supabase.storage.from(BUCKET).remove(unused)

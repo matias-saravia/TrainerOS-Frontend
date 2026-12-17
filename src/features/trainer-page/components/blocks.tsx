@@ -9,7 +9,7 @@ import type {
   AboutProps, BlockOf, BlockType, ContactProps, FaqProps, GalleryProps, HeroProps, ImageProps,
   ItemIcon, ItemsProps, PageButton, PageDoc, PlansProps, TestimonialsProps, TextProps,
 } from '../types'
-import { instagramUrl, instagramUser, mailtoUrl, mapsSearchUrl, whatsappUrl } from '../utils/safeUrl'
+import { instagramUrl, instagramUser, mailtoUrl, mapsSearchUrl, safeLink, whatsappUrl } from '../utils/safeUrl'
 import { InstagramIcon, WhatsappIcon } from './BrandIcons'
 import { trainerLoginPath } from '../../../utils/trainerLink'
 
@@ -48,7 +48,8 @@ export function PageCta({ button, ctx, variant = 'solid' }: { button: PageButton
   if (button.action === 'login') {
     return <Link className={className} to={trainerLoginPath(ctx.slug)}>{label}</Link>
   }
-  const href = button.action === 'whatsapp' ? whatsappUrl(ctx.doc.whatsapp, WHATSAPP_MESSAGE) : button.url
+  // Cleaned here too: the editor preview draws what is being typed, before parsePage ever sees it
+  const href = button.action === 'whatsapp' ? whatsappUrl(ctx.doc.whatsapp, WHATSAPP_MESSAGE) : safeLink(button.url)
   if (!href) return null
   return (
     <a className={className} href={href} target="_blank" rel="noopener noreferrer">
@@ -215,7 +216,7 @@ function Contact({ props, ctx }: { props: ContactProps; ctx: RenderContext }) {
   const wa = whatsappUrl(ctx.doc.whatsapp, WHATSAPP_MESSAGE)
   const ig = instagramUrl(ctx.doc.instagram)
   const mail = mailtoUrl(props.email)
-  const map = props.mapsUrl || mapsSearchUrl(props.location)
+  const map = safeLink(props.mapsUrl) || mapsSearchUrl(props.location)
   return (
     <section className="tp-section tp-contact" id="contacto">
       <Title>{props.title}</Title>

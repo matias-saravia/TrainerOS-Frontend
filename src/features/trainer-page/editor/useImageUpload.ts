@@ -17,7 +17,13 @@ export function useImageUpload() {
       const blob = await shrinkImage(file, maxSide)
       return await uploadLandingImage(user.id, blob)
     } catch (err) {
-      setError(err instanceof ImageError ? err.message : 'No se pudo subir la foto. Probá de nuevo.')
+      setError(
+        err instanceof ImageError ? err.message
+        // The storage policy turns uploads down past 150 photos per trainer
+        : /row-level security/i.test(err instanceof Error ? err.message : '')
+          ? 'Llegaste al límite de fotos guardadas. Publicá tu página: al publicar se borran las fotos que ya no usás.'
+          : 'No se pudo subir la foto. Probá de nuevo.',
+      )
       return null
     } finally {
       setBusy(false)

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manual de uso · TrainerOS</title>
-<meta name="description" content="Cómo usar TrainerOS paso a paso: sumar alumnos, armar rutinas por día, la biblioteca de ejercicios, el seguimiento de cada alumno y las finanzas. Con capturas de la app.">
+<meta name="description" content="Cómo usar TrainerOS paso a paso: sumar alumnos, armar rutinas por día, la biblioteca de ejercicios, el seguimiento de cada alumno, las finanzas y tu propia página. Con capturas de la app.">
 <link rel="canonical" href="https://www.traineros.com.ar/manual/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -68,6 +68,7 @@ section:nth-of-type(even){background:var(--paper)}
 .row{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(20px,3.5vw,48px);margin-top:34px;align-items:start}
 .row.flip{grid-template-columns:minmax(0,7fr) minmax(0,4fr)}.row.flip .text{order:2}
 figure{margin:0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,2vw,24px);max-width:560px;margin-inline:auto}
 figure .shot{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 12px 30px -18px #14213a55}
 figcaption{font-size:14px;color:var(--soft);margin-top:8px}
 ol.steps{list-style:none;counter-reset:s;padding:0;margin:14px 0}
@@ -119,7 +120,7 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
   <div class="wrap">
     <div>
       <h1>Manual de uso</h1>
-      <p>Todo lo que necesitás para trabajar con TrainerOS: sumar alumnos, armar el plan de la semana, seguir cómo entrenan y llevar las cuentas. Al final, lo que ve y hace tu alumno desde el celular.</p>
+      <p>Todo lo que necesitás para trabajar con TrainerOS: sumar alumnos, armar el plan de la semana, seguir cómo entrenan, llevar las cuentas y armar tu propia página. Al final, lo que ve y hace tu alumno desde el celular.</p>
       <p class="note">Las capturas son de la app real, con datos de ejemplo.</p>
     </div>
     <div class="stage">
@@ -131,7 +132,7 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
 
 <nav aria-label="Secciones"><div class="scroll">
   <a href="#empezar">Empezar</a><a href="#alumnos">Alumnos</a><a href="#rutinas">Rutinas</a><a href="#ejercicios">Ejercicios</a>
-  <a href="#seguimiento">Seguimiento</a><a href="#finanzas">Finanzas</a><a href="#alumno">El alumno</a><a href="#dudas">Dudas</a>
+  <a href="#seguimiento">Seguimiento</a><a href="#finanzas">Finanzas</a><a href="#pagina">Tu página</a><a href="#alumno">El alumno</a><a href="#dudas">Dudas</a>
   <a class="back" href="/"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg><span>Ir a TrainerOS</span></a>
 </div></nav>
 
@@ -164,7 +165,7 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
       <dl class="terms">
         <dt>Alumnos</dt><dd>cuántos tenés cargados.</dd>
         <dt>Sesiones este mes</dt><dd>las que completaron todos tus alumnos.</dd>
-        <dt>Link para tus alumnos</dt><dd>tu dirección personal, <mark>traineros.com.ar/t/tu-nombre</mark>. Con <kbd>Copiar</kbd> la pegás en WhatsApp, Instagram o donde quieras.</dd>
+        <dt>Link para tus alumnos</dt><dd>por donde entran a su rutina, <mark>traineros.com.ar/tu-nombre/login</mark>. Con <kbd>Copiar</kbd> lo pegás en WhatsApp o donde quieras.</dd>
         <dt>Últimos alumnos</dt><dd>con su semana del programa, objetivo y estado de pago.</dd>
         <dt>Próximas sesiones</dt><dd>y las que ya se hicieron.</dd>
         <dt>Actividad</dt><dd>las sesiones completadas en los últimos 30 días.</dd>
@@ -257,7 +258,7 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
       <p>Escribí palabras en cualquier orden y sin preocuparte por los acentos: <mark>sentadilla mancuernas</mark> encuentra “Sentadilla frontal con mancuernas” y “Sentadilla búlgara con mancuernas”; <mark>biceps</mark> encuentra “Bíceps”.</p>
       <p>Los grupos son Pecho, Espalda, Piernas, Hombros, Bíceps, Tríceps, Core, Glúteos, Pantorrillas, Antebrazos, Cuerpo completo, Cardio y Movilidad. <strong>Míos</strong> muestra solo los que creaste vos.</p>
       <p>La lista muestra 60 por vez: <kbd>Mostrar más</kbd> trae los siguientes.</p>
-      <div class="tip">Los ejercicios generales no se pueden editar. Si querés uno con otra técnica o tu propio video, creá el tuyo con otro nombre.</div>
+      <div class="tip">También podés editar un ejercicio de la biblioteca, por ejemplo para sumarle tu video o cambiar la técnica: tocá el lápiz. El cambio es solo para vos y tus alumnos; los demás entrenadores siguen viendo el original.</div>
     </div>
     <figure><div class="shot"><img src="img/ejercicios-buscar.webp" width="2160" height="1350" alt="La biblioteca de ejercicios buscando sentadilla mancuernas." loading="lazy"></div><figcaption>La búsqueda encuentra todas las palabras, en cualquier orden.</figcaption></figure>
   </div>
@@ -331,6 +332,71 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
   </div>
 </div></section>
 
+<section class="band" id="pagina"><div class="wrap">
+  <h2>Tu página: tu propia web para conseguir alumnos</h2>
+  <p class="lead">Armá una página con tu presentación, tus planes y tu WhatsApp, y compartila en Instagram o donde quieras. Se arma con bloques, como un rompecabezas: elegís qué poner, en qué orden, y la ves cambiar mientras escribís.</p>
+
+  <div class="row">
+    <div class="text">
+      <h3>Dónde está</h3>
+      <p>En el menú, <strong>Mi página</strong>. En el celular, el ícono del globo arriba a la derecha.</p>
+      <p>Tu página vive en <mark>traineros.com.ar/tu-nombre</mark>. Arriba tiene el botón <kbd>Entrar</kbd>, por donde tus alumnos actuales siguen entrando a su rutina.</p>
+      <div class="tip">Mientras no la publiques, tu link lleva directo al ingreso de alumnos, como siempre. Nada cambia hasta que toques <strong>Publicar</strong>.</div>
+    </div>
+    <figure><div class="shot"><img src="img/mi-pagina.webp" width="2160" height="1350" alt="El editor de Mi página: estilo, datos de contacto y bloques, con la vista previa en un celular." loading="lazy"></div><figcaption>A la izquierda armás; a la derecha ves cómo queda.</figcaption></figure>
+  </div>
+
+  <div class="row flip">
+    <div class="text">
+      <h3>Armarla paso a paso</h3>
+      <ol class="steps">
+        <li>La primera vez ya arranca con una página de ejemplo con tu nombre: cambiá los textos por los tuyos.</li>
+        <li>En <strong>Estilo</strong> elegí un tema (Claro, Oscuro, Energía o Minimal) y tu color.</li>
+        <li>En <strong>Tus datos de contacto</strong> poné tu WhatsApp con código de país y de área, y tu Instagram. Los usan todos los botones.</li>
+        <li>Tocá un bloque para abrirlo y editarlo. Para cambiar el orden, arrastralo desde los puntitos de la izquierda o usá las flechas.</li>
+        <li>Cuando te guste, tocá <kbd>Publicar</kbd>. Después de cada cambio aparece <kbd>Publicar cambios</kbd>.</li>
+      </ol>
+      <p>Todo se guarda solo mientras escribís, pero tus visitantes ven solo lo que publicaste.</p>
+    </div>
+    <figure><div class="shot"><img src="img/mi-pagina-bloque.webp" width="2160" height="1350" alt="El bloque de planes abierto, con el precio y lo que incluye cada plan." loading="lazy"></div><figcaption>Editando los planes: cada cambio se ve al instante en el celular.</figcaption></figure>
+  </div>
+
+  <div class="row">
+    <div class="text">
+      <h3>Los bloques</h3>
+      <p>Tocá <kbd>Agregar bloque</kbd> y elegí:</p>
+      <dl class="terms">
+        <dt>Portada</dt><dd>foto grande, tu nombre, una frase y un botón.</dd>
+        <dt>Sobre mí</dt><dd>tu foto y tu presentación.</dd>
+        <dt>Texto</dt><dd>un título y los párrafos que quieras.</dd>
+        <dt>Imagen</dt><dd>una foto, con epígrafe si querés.</dd>
+        <dt>Ítems</dt><dd>una lista con íconos: servicios, beneficios, cómo trabajás.</dd>
+        <dt>Planes y precios</dt><dd>tarjetas con precio, qué incluye y un botón. Podés destacar una.</dd>
+        <dt>Galería</dt><dd>hasta 12 fotos.</dd>
+        <dt>Testimonios</dt><dd>lo que dicen tus alumnos.</dd>
+        <dt>Contacto</dt><dd>WhatsApp, Instagram, mail, dónde entrenás y horarios.</dd>
+        <dt>Preguntas frecuentes</dt><dd>preguntas que se abren al tocarlas.</dd>
+      </dl>
+      <p>Cada bloque se puede <strong>ocultar</strong> (el ojo) sin borrarlo, <strong>duplicar</strong> o <strong>borrar</strong>.</p>
+      <div class="tip">Las fotos se achican solas antes de subirse: podés usar las del celular tal cual.</div>
+    </div>
+    <figure><div class="shot"><img src="img/mi-pagina-agregar.webp" width="2160" height="1350" alt="La lista de bloques para agregar a la página." loading="lazy"></div><figcaption>Los diez bloques disponibles.</figcaption></figure>
+  </div>
+
+  <div class="row flip">
+    <div class="text">
+      <h3>Así la ve quien entra</h3>
+      <p>La mayoría la va a abrir desde el celular. Los botones de WhatsApp abren un chat con vos con un mensaje ya escrito, y abajo a la derecha queda siempre un botón verde para escribirte.</p>
+      <p>Para ver la versión publicada, tocá <strong>Ver mi página</strong> en el editor.</p>
+      <p>Si en algún momento no la querés mostrar, tocá <kbd>Despublicar</kbd>: tu link vuelve a llevar al ingreso de alumnos y el borrador queda guardado.</p>
+    </div>
+    <figure><div class="pair">
+      <div class="phone"><img src="img/pagina-celu.webp" width="780" height="1688" alt="La página de Lucía en el celular: portada con su nombre y el botón de WhatsApp." loading="lazy"></div>
+      <div class="phone"><img src="img/pagina-celu-planes.webp" width="780" height="1688" alt="Los planes con precio en el celular, con uno destacado." loading="lazy"></div>
+    </div><figcaption>La página de Lucía, con el tema Energía en naranja.</figcaption></figure>
+  </div>
+</div></section>
+
 <section class="band" id="alumno"><div class="wrap">
   <div class="head-row">
     <h2>Lo que hace tu alumno, desde el celular</h2>
@@ -360,7 +426,7 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
     </div>
     <div class="text">
       <h3>Para pasarle a tu alumno</h3>
-      <div class="tip">“Entrá a este link desde el celu: <strong>traineros.com.ar/t/tu-nombre</strong>. Poné tu mail, completá tus datos y confirmá el correo que te llega. Ahí vas a ver la rutina de cada día: tocás Empezar y vas marcando las series.”</div>
+      <div class="tip">“Entrá a este link desde el celu: <strong>traineros.com.ar/tu-nombre/login</strong>. Poné tu mail, completá tus datos y confirmá el correo que te llega. Ahí vas a ver la rutina de cada día: tocás Empezar y vas marcando las series.”</div>
       <p>Consejo: que guarde la página en la pantalla de inicio del celular (en el menú del navegador, “Agregar a pantalla de inicio”) y la abre como una app.</p>
     </div>
   </div>
@@ -374,6 +440,8 @@ footer{background:var(--navy);color:#c4cde0;font-size:15px}
   <details><summary>No encuentro un ejercicio en la biblioteca</summary><p>Probá con menos palabras o con otra forma de llamarlo (por ejemplo “jalón” en vez de “polea al pecho”). Si no está, creálo en Ejercicios → Nuevo ejercicio: solo vos y tus alumnos lo ven.</p></details>
   <details><summary>¿Un alumno puede entrenar con dos entrenadores?</summary><p>Sí, con el link de cada uno. Cada entrenador ve solo sus propios alumnos, rutinas y ejercicios: nunca los de otro.</p></details>
   <details><summary>¿Mis alumnos ven mis finanzas?</summary><p>No. Finanzas es solo tuya. El alumno ve sus rutinas, sus sesiones, su progreso, su perfil y tus respuestas a sus comentarios.</p></details>
+  <details><summary>Tenía el link viejo, traineros.com.ar/t/mi-nombre: ¿sigue andando?</summary><p>Sí. Los links que ya pasaste llevan solos al ingreso de alumnos nuevo, <strong>traineros.com.ar/tu-nombre/login</strong>.</p></details>
+  <details><summary>¿Puedo tener mi página sin que mis alumnos actuales se confundan?</summary><p>Sí. Tu página tiene arriba el botón <strong>Entrar</strong>, que lleva al ingreso de alumnos. Y el link de ingreso que copiás desde el Panel lleva directo ahí, sin pasar por la página.</p></details>
   <details><summary>¿Cuánto cuesta?</summary><p>Nada: TrainerOS es gratis para entrenadores y para sus alumnos.</p></details>
   <p style="margin-top:24px">¿Te quedó otra duda? Escribinos a <a href="mailto:tucoding15@gmail.com"><strong>tucoding15@gmail.com</strong></a>.</p>
 </div></section>

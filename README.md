@@ -25,12 +25,13 @@ Aplicación web gratuita para entrenadores personales y sus alumnos. Permite a l
 - **Dashboard operativo:** vista general del estado de los alumnos, sesiones recientes, respuestas a feedbacks y alertas de seguimiento.
 - **Gestión de alumnos:** alta, edición, asignación de planes semanales y rutinas, seguimiento de evolución de cargas, historial de sesiones, registro de peso corporal y restablecimiento de acceso.
 - **Constructor de rutinas y planes semanales:** creación y edición de programas organizados por días de la semana, bloques (simples o superseries) y ejercicios, con series, repeticiones, tempo y descansos.
-- **Banco de ejercicios:** catálogo con 50 ejercicios precargados más los ejercicios personalizados de cada entrenador, clasificados por grupo muscular, dificultad, instrucciones técnicas y soporte para videos demostrativos.
+- **Banco de ejercicios:** catálogo con más de 1.100 ejercicios precargados (que cada entrenador puede personalizar para sí) más los ejercicios personalizados de cada entrenador, clasificados por grupo muscular, dificultad, instrucciones técnicas y soporte para videos demostrativos.
 - **Libro diario de finanzas:** registro manual de entradas y salidas con concepto libre, vinculación opcional con alumnos, resumen mensual y anulación auditada con motivo (los movimientos no se eliminan físicamente).
+- **Mi página (`/admin/mi-pagina`):** cada entrenador arma su propia página pública con bloques (portada, sobre mí, texto, imagen, ítems, planes y precios, galería, testimonios, contacto y preguntas frecuentes), 4 temas y un color de acento, con vista previa en vivo (celular y computadora), autoguardado del borrador y publicación aparte. Las fotos se reducen a WebP en el navegador y se suben al bucket público `landing`, en una carpeta por entrenador. La página publicada queda en `/:slug`.
 - **Vista previa de alumno (`/vista-alumno`):** inspección en tiempo real y en modo de solo lectura de la interfaz exacta que ve cualquiera de sus alumnos.
 
 ### Área del alumno (`/alumno`)
-- **Acceso mediante link del entrenador:** ingreso desde el link único de su entrenador (`/t/:slug`) con correo electrónico y creación de contraseña en la primera visita (o autogestión de alta desde el link).
+- **Acceso mediante link del entrenador:** ingreso desde el link único de su entrenador (`/:slug/login`, o el botón *Entrar* de su página) con correo electrónico y creación de contraseña en la primera visita (o autogestión de alta desde el link).
 - **Sesión en el gimnasio:** interfaz móvil de alto contraste pensada para usarse con una mano entre series, con controles táctiles amplios (mínimo 44px) y rutina sugerida según el día de la semana.
 - **Registro de entrenamiento:** carga rápida de peso y repeticiones por serie, opción para deshacer series registradas, cierre de sesión con feedback de esfuerzo/comentario y cierre automático de sesiones antiguas abiertas.
 - **Progreso, perfil y detalle por ejercicio:** consulta de técnica, video e historial de cargas previas por ejercicio, vista de evolución general (`/alumno/progreso`) y gestión de perfil y peso corporal (`/alumno/perfil`).
@@ -39,8 +40,8 @@ Aplicación web gratuita para entrenadores personales y sus alumnos. Permite a l
 
 ## Modelo de acceso y seguridad
 
-- **Entrenador:** se registra e inicia sesión con correo y contraseña (o con Google OAuth si está habilitado) en `/login`. Al crear su cuenta recibe un link propio con formato `/t/su-nombre`.
-- **Alumno:** el entrenador lo carga con su correo y le pasa su link `/t/su-nombre` (o el alumno solicita el alta desde ese link). El alumno abre el link, ingresa su correo y en su primera visita crea su contraseña; en adelante entra con ella y puede elegir *"Recordarme"*.
+- **Entrenador:** se registra e inicia sesión con correo y contraseña (o con Google OAuth si está habilitado) en `/login`. Al crear su cuenta recibe un link propio: `/su-nombre` es su página pública (si la publicó) y `/su-nombre/login`, el ingreso de sus alumnos. Los links viejos `/t/su-nombre` redirigen al ingreso conservando query y hash. Los slugs no pueden coincidir con rutas de la app (lista en `RESERVED_SLUGS` y `private.reserved_slugs()`).
+- **Alumno:** el entrenador lo carga con su correo y le pasa su link `/su-nombre/login` (o el alumno solicita el alta desde ese link). El alumno abre el link, ingresa su correo y en su primera visita crea su contraseña; en adelante entra con ella y puede elegir *"Recordarme"*.
   - Si el correo no fue cargado ni habilitado por ese entrenador, no entra.
   - El entrenador puede restablecer el acceso del alumno en cualquier momento desde la ficha del alumno.
   - Las cuentas de entrenador y los alumnos compartidos con otro entrenador entran con su contraseña o, si no tienen, con un enlace enviado por correo.
@@ -79,12 +80,13 @@ TrainerOS-Frontend/
 │   ├── components/          # Componentes UI compartidos (Logo, ConfirmModal, EmptyState, Skeletons)
 │   ├── features/
 │   │   ├── admin/           # Layout del entrenador, dashboard, clientes, plan semanal, rutinas y vista previa
-│   │   ├── auth/            # Contexto de sesión, LoginPage, TrainerAccessPage (/t/:slug), ProtectedRoute
+│   │   ├── auth/            # Contexto de sesión, LoginPage, TrainerAccessPage (/:slug/login), ProtectedRoute
 │   │   ├── client/          # Layout del alumno, dashboard, sesión activa, progreso, perfil y detalle de ejercicio
 │   │   ├── exercises/       # Banco de ejercicios y formulario de alta/edición
 │   │   ├── finance/         # Libro diario de finanzas, modales de movimiento y cálculos mensuales
 │   │   ├── landing/         # Página de presentación e inicio
 │   │   ├── legal/           # Páginas de términos y política de privacidad
+│   │   ├── trainer-page/    # Mi página: editor por bloques, render de la página pública, temas y validación
 │   │   └── workouts/        # API, hooks y componentes de rutinas, bloques y sesiones de entrenamiento
 │   ├── hooks/               # Hooks globales reutilizables (useMediaQuery)
 │   ├── lib/                 # Cliente de Supabase y fábrica centralizada de query keys
@@ -110,13 +112,16 @@ TrainerOS-Frontend/
 | `/` | Público / Redirección | Portada pública o redirección según la sesión activa (`/admin/dashboard`, `/alumno`) |
 | `/login` | Público | Inicio de sesión y registro de entrenadores |
 | `/restablecer-contrasena` | Público | Recuperación y cambio de contraseña |
-| `/t/:slug` | Público | Portal de acceso e inscripción para los alumnos de un entrenador |
+| `/:slug` | Público | Página pública del entrenador; si no la publicó, redirige a `/:slug/login` |
+| `/:slug/login` | Público | Portal de acceso e inscripción para los alumnos de un entrenador |
+| `/t/:slug` | Público | Link anterior: redirige a `/:slug/login` |
 | `/admin/dashboard` | Entrenador | Resumen general y actividad de alumnos |
 | `/admin/clientes` | Entrenador | Listado de alumnos, alta (`/nuevo`), detalle (`/:id`) y edición (`/:id/editar`) |
 | `/admin/entrenamientos` | Entrenador | Gestión de rutinas y acceso al banco de ejercicios |
 | `/admin/entrenamientos/rutinas/nueva` | Entrenador | Creación y edición (`/:id/editar`) de rutinas |
 | `/admin/entrenamientos/ejercicios` | Entrenador | Banco de ejercicios, alta (`/nuevo`) y edición (`/:id/editar`) |
 | `/admin/finanzas` | Entrenador | Libro diario de ingresos y egresos |
+| `/admin/mi-pagina` | Entrenador | Editor de la página pública del entrenador |
 | `/vista-alumno` | Entrenador | Selector y vista previa de solo lectura del área del alumno (`/:clienteId`) |
 | `/alumno` | Alumno | Programa semanal activo del alumno e inicio de sesión de entrenamiento |
 | `/alumno/progreso` | Alumno | Historial de sesiones y evolución de cargas del alumno |
@@ -222,7 +227,7 @@ npx supabase functions serve --env-file supabase/.env.e2e
 
 ### Configurar "Entrar con Google" (opcional)
 
-El acceso con Google está destinado exclusivamente a entrenadores (toda cuenta nueva autenticada por Google cuyo correo no figure previamente como alumno invitado se registra con rol de entrenador; los alumnos siempre ingresan mediante el link `/t/:slug` de su entrenador).
+El acceso con Google está destinado exclusivamente a entrenadores (toda cuenta nueva autenticada por Google cuyo correo no figure previamente como alumno invitado se registra con rol de entrenador; los alumnos siempre ingresan mediante el link `/:slug/login` de su entrenador).
 
 1. En **Google Cloud Console**, creá un cliente OAuth 2.0 de tipo *"Aplicación web"* y agregá como URI de redirección autorizada:
    `https://<id-del-proyecto>.supabase.co/auth/v1/callback`

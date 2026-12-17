@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react'
 import { ACCEPTED_IMAGES } from '../utils/image'
 import { useImageUpload } from './useImageUpload'
@@ -208,9 +208,10 @@ export function ImageListField({ value, onChange, max }: { value: string[]; onCh
 
 // ─── Repeating lists: plans, items, testimonials, questions ──────────
 
-// Same as photos: every change is a function of the current list, and an item
-// changes by a patch of its fields, so a photo that finishes uploading keeps
-// the text typed meanwhile.
+// Same as photos: every change is a function of the current list. Each item
+// also gets a key of its own, so a change that arrives late (a photo that
+// finishes uploading) reaches the same item even if the list was reordered or
+// shortened meanwhile, and is dropped if that item was deleted.
 export function ListEditor<T extends object>({ items, onChange, max, addLabel, makeItem, itemLabel, renderItem }: {
   items: T[]
   onChange: (update: (items: T[]) => T[]) => void
@@ -220,30 +221,64 @@ export function ListEditor<T extends object>({ items, onChange, max, addLabel, m
   itemLabel: (item: T, index: number) => string
   renderItem: (item: T, set: (patch: Partial<T>) => void) => ReactNode
 }) {
-  const update = (i: number, patch: Partial<T>) => onChange(current => current.map((x, j) => (j === i ? { ...x, ...patch } : x)))
-  const move = (i: number, d: -1 | 1) => onChange(current => {
-    if (i + d < 0 || i + d >= current.length) return current
-    const next = [...current]
-    ;[next[i], next[i + d]] = [next[i + d], next[i]]
-    return next
+  const [keys, setKeys] = useState(() => items.map((_, i) => i))
+  // The same keys, readable when a late change arrives
+  const keysRef = useRef(keys)
+  useEffect(() => { keysRef.current = keys }, [keys])
+
+  // The list changed from outside (not through these buttons): start the keys over
+  if (keys.length !== items.length) {
+    const fresh = items.map((_, i) => i)
+    setKeys(fresh)
+  }
+
+  const setKeysNow = (next: number[]) => {
+    keysRef.current = next
+    setKeys(next)
+  }
+
+  const update = (key: number, patch: Partial<T>) => onChange(current => {
+    const i = keysRef.current.indexOf(key)
+    return i < 0 || i >= current.length ? current : current.map((x, j) => (j === i ? { ...x, ...patch } : x))
   })
+  const move = (i: number, d: -1 | 1) => {
+    if (i + d < 0 || i + d >= items.length) return
+    const next = [...keysRef.current]
+    ;[next[i], next[i + d]] = [next[i + d], next[i]]
+    setKeysNow(next)
+    onChange(current => {
+      const list = [...current]
+      ;[list[i], list[i + d]] = [list[i + d], list[i]]
+      return list
+    })
+  }
+  const remove = (i: number) => {
+    setKeysNow(keysRef.current.filter((_, j) => j !== i))
+    onChange(current => current.filter((_, j) => j !== i))
+  }
+  const add = () => {
+    if (items.length >= max) return
+    setKeysNow([...keysRef.current, Math.max(-1, ...keysRef.current) + 1])
+    onChange(current => [...current, makeItem()])
+  }
   return (
     <div className="pe-list">
+      {/* eslint-disable-next-line react-hooks/refs -- keysRef is read only when a change arrives (a click or a finished upload), never while rendering */}
       {items.map((item, i) => (
-        <fieldset key={i} className="pe-list__item">
+        <fieldset key={keys[i] ?? `i${i}`} className="pe-list__item">
           <legend className="pe-list__head">
             <span className="pe-list__name">{itemLabel(item, i)}</span>
             <span className="pe-list__tools">
               <button type="button" className="icon-action-btn" aria-label="Subir" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp size={15} /></button>
               <button type="button" className="icon-action-btn" aria-label="Bajar" disabled={i === items.length - 1} onClick={() => move(i, 1)}><ArrowDown size={15} /></button>
-              <button type="button" className="icon-action-btn icon-action-btn--danger" aria-label="Borrar" onClick={() => onChange(current => current.filter((_, j) => j !== i))}><Trash2 size={15} /></button>
+              <button type="button" className="icon-action-btn icon-action-btn--danger" aria-label="Borrar" onClick={() => remove(i)}><Trash2 size={15} /></button>
             </span>
           </legend>
-          {renderItem(item, patch => update(i, patch))}
+          {renderItem(item, patch => update(keys[i], patch))}
         </fieldset>
       ))}
       {items.length < max && (
-        <button type="button" className="btn-secondary pe-btn-sm" onClick={() => onChange(current => (current.length < max ? [...current, makeItem()] : current))}>
+        <button type="button" className="btn-secondary pe-btn-sm" onClick={add}>
           <Plus size={15} strokeWidth={1.75} /> {addLabel}
         </button>
       )}

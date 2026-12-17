@@ -91,27 +91,45 @@ function Editor({ trainerId, initial }: { trainerId: string; initial: MyPage }) 
   const [confirmUnpublish, setConfirmUnpublish] = useState(false)
   const [copied, setCopied] = useState(false)
 
-  // ─── Autosave: 1.2 s after the last change, one save at a time ───
+  // ─── Autosave: 1.2 s after the last change ────────────────────────
+  // Every write (autosave, publish, unpublish, the save on leaving) runs in one
+  // queue, so an older version can never land after a newer one.
   const latest = useRef(doc)
   const saved = useRef<PageDoc | null>(initial.draft)
   const timer = useRef<number | undefined>(undefined)
-  const chain = useRef<Promise<void>>(Promise.resolve())
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+
+  const enqueue = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
+    const run = queue.current.then(task)
+    queue.current = run.catch(() => {})
+    return run
+  }, [])
+
+  // The cached page follows every write: coming back to the editor in this
+  // session starts from what was saved, not from the first load.
+  const cache = useCallback((patch: Partial<MyPage>) => {
+    queryClient.setQueryData<MyPage>(trainerPageKeys.mine(trainerId), old => ({
+      ...(old ?? { draft: null, published: null, publishedAt: null }),
+      ...patch,
+    }))
+  }, [queryClient, trainerId])
 
   const flush = useCallback(() => {
     window.clearTimeout(timer.current)
-    chain.current = chain.current.then(async () => {
+    return enqueue(async () => {
       const snapshot = latest.current
+      if (snapshot === saved.current) return
       setSaveState('saving')
       try {
         await saveDraft(trainerId, snapshot)
         saved.current = snapshot
+        cache({ draft: snapshot })
         setSaveState(latest.current === snapshot ? 'saved' : 'pending')
       } catch {
         setSaveState('error')
       }
     })
-    return chain.current
-  }, [trainerId])
+  }, [trainerId, enqueue, cache])
 
   const change = (update: (d: PageDoc) => PageDoc) => {
     const next = update(latest.current)
@@ -125,7 +143,6 @@ function Editor({ trainerId, initial }: { trainerId: string; initial: MyPage }) 
   // A first visit saves the starter page right away, so it is not lost
   useEffect(() => {
     if (!initial.draft) void flush()
-    return () => window.clearTimeout(timer.current)
   }, [initial.draft, flush])
 
   // Leaving with changes not yet saved: save now, and ask the browser to warn
@@ -139,10 +156,10 @@ function Editor({ trainerId, initial }: { trainerId: string; initial: MyPage }) 
     return () => window.removeEventListener('beforeunload', onLeave)
   }, [saveState, flush])
 
+  // Moving to another admin page: send what is pending, after any save in flight
   useEffect(() => () => {
-    // Moving to another admin page: send what is pending
-    if (latest.current !== saved.current) void saveDraft(trainerId, latest.current).catch(() => {})
-  }, [trainerId])
+    void flush()
+  }, [flush])
 
   const setBlocks = (update: (blocks: Block[]) => Block[]) => change(d => ({ ...d, blocks: update(d.blocks) }))
 
@@ -160,15 +177,19 @@ function Editor({ trainerId, initial }: { trainerId: string; initial: MyPage }) 
     setPublishError('')
     window.clearTimeout(timer.current)
     try {
-      await chain.current
-      const snapshot = latest.current
-      await publishPage(trainerId, snapshot)
-      saved.current = snapshot
+      const snapshot = await enqueue(async () => {
+        const current = latest.current
+        await publishPage(trainerId, current)
+        saved.current = current
+        return current
+      })
       setPublished(snapshot)
-      if (latest.current === snapshot) setSaveState('saved')
-      queryClient.setQueryData(trainerPageKeys.mine(trainerId), { draft: snapshot, published: snapshot, publishedAt: new Date().toISOString() })
+      setSaveState(latest.current === snapshot ? 'saved' : 'pending')
+      if (latest.current !== snapshot) timer.current = window.setTimeout(() => { void flush() }, 1200)
+      cache({ draft: snapshot, published: snapshot, publishedAt: new Date().toISOString() })
       void queryClient.invalidateQueries({ queryKey: trainerPageKeys.public(slug) })
-      void removeUnusedImages(trainerId, [snapshot])
+      // The photos the draft uses now are kept too, even if newer than what was published
+      void enqueue(() => removeUnusedImages(trainerId, [snapshot, latest.current]))
     } catch {
       setPublishError('No se pudo publicar. Revisá tu conexión y probá de nuevo.')
     } finally {
@@ -179,8 +200,9 @@ function Editor({ trainerId, initial }: { trainerId: string; initial: MyPage }) 
   const unpublish = async () => {
     setPublishing(true)
     try {
-      await unpublishPage(trainerId)
+      await enqueue(() => unpublishPage(trainerId))
       setPublished(null)
+      cache({ published: null, publishedAt: null })
       void queryClient.invalidateQueries({ queryKey: trainerPageKeys.public(slug) })
     } catch {
       setPublishError('No se pudo despublicar. Probá de nuevo.')
