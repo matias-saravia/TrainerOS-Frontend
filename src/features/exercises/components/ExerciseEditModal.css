@@ -1,0 +1,228 @@
+/* ─── Quick Exercise Edit Modal (Hoja de Series) ───────────────────── */
+.eem-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: rgba(15, 26, 43, 0.45);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.eem-panel {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 1px solid var(--color-ivory);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 36px rgba(15, 26, 43, 0.24);
+  overflow: hidden;
+}
+
+.eem-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 2px solid var(--color-midnight-blue);
+  flex-shrink: 0;
+}
+
+.eem-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--color-midnight-blue);
+}
+
+.eem-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-dusty-blue);
+  cursor: pointer;
+}
+
+.eem-close:hover {
+  border-color: var(--color-ivory);
+  color: var(--color-midnight-blue);
+}
+
+.eem-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.eem-body {
+  padding: 18px 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.eem-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-ivory);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-low);
+  color: var(--color-midnight-blue);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.eem-notice svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--color-dusty-blue);
+}
+
+.eem-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--color-error);
+  border-radius: var(--radius-sm);
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.eem-error svg { flex-shrink: 0; }
+
+.eem-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.eem-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.eem-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-midnight-blue);
+}
+
+.eem-label__hint {
+  font-weight: 400;
+  font-size: 13px;
+  color: var(--color-on-surface-var);
+}
+
+.eem-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-ivory);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--color-on-surface);
+}
+
+.eem-input:focus {
+  outline: 2px solid var(--color-midnight-blue);
+  outline-offset: -1px;
+  border-color: var(--color-midnight-blue);
+}
+
+.eem-url-wrap {
+  position: relative;
+}
+
+.eem-url-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-dusty-blue);
+  pointer-events: none;
+}
+
+.eem-input--url {
+  padding-left: 36px;
+}
+
+.eem-textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.eem-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-on-surface-var);
+}
+
+.eem-preview {
+  margin-top: 4px;
+  border: 1px solid var(--color-ivory);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--color-deep-navy);
+}
+
+.eem-preview__media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+}
+
+.eem-preview__external {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.eem-preview__external:hover {
+  text-decoration: underline;
+}
+
+.eem-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-surface-low);
+  flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+  .eem-row { grid-template-columns: 1fr; }
+  .eem-header, .eem-body, .eem-footer { padding-inline: 16px; }
+}

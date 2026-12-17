@@ -1,8 +1,8 @@
 import { useState, type FormEvent, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, FileText, Video, AlertCircle } from 'lucide-react'
+import { ArrowLeft, FileText, Video, AlertCircle, Info } from 'lucide-react'
 import { MUSCLE_GROUPS, type MuscleGroup, type Difficulty } from '../api/exercises.api'
-import { useCreateExercise, useExercise, useUpdateExercise } from '../hooks/useExercises'
+import { useCreateExercise, useExercise, useSaveTrainerExercise } from '../hooks/useExercises'
 import { useAuth } from '../../auth'
 import ClientPreview from '../components/ClientPreview'
 import './NuevoEjercicioPage.css'
@@ -36,9 +36,10 @@ export default function NuevoEjercicioPage() {
   const { user } = useAuth()
   const { id } = useParams()
   const createExercise = useCreateExercise()
-  const updateExercise = useUpdateExercise()
-  const { data: existingExercise } = useExercise(id ?? '')
-  const isSaving = createExercise.isPending || updateExercise.isPending
+  const saveTrainerExercise = useSaveTrainerExercise()
+  const { data: existingExercise, isLoading: loadingExisting } = useExercise(id ?? '')
+  const isSaving = createExercise.isPending || saveTrainerExercise.isPending || Boolean(id && loadingExisting)
+  const isGlobalExercise = Boolean(id && existingExercise && !existingExercise.trainer_id)
   const pageTitle = id ? 'Editar Ejercicio' : 'Nuevo Ejercicio'
   const [form, setForm] = useState<FormState>(INITIAL)
   const [errors, setErrors] = useState<FormErrors>({})
@@ -125,7 +126,10 @@ export default function NuevoEjercicioPage() {
         video_url: form.videoUrl.trim() || null,
       }
       if (id) {
-        await updateExercise.mutateAsync({ id, data: exerciseData })
+        await saveTrainerExercise.mutateAsync({
+          id,
+          ...exerciseData,
+        })
       } else {
         await createExercise.mutateAsync({
           ...exerciseData,
@@ -137,7 +141,7 @@ export default function NuevoEjercicioPage() {
       }
       navigate('/admin/entrenamientos/ejercicios')
     } catch (err: unknown) {
-      console.error('Error creating exercise:', err)
+      console.error('Error saving exercise:', err)
       const message = err instanceof Error ? err.message : String(err)
       setSubmitError(message || 'Error al guardar el ejercicio en Supabase.')
     }
@@ -191,6 +195,15 @@ export default function NuevoEjercicioPage() {
           {isSaving ? 'Guardando...' : 'Guardar ejercicio'}
         </button>
       </div>
+
+      {isGlobalExercise && (
+        <div className="ne-global-notice" role="note">
+          <Info size={16} strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            Este ejercicio es de la biblioteca general: el video y los cambios se guardan solo para vos y tus alumnos.
+          </span>
+        </div>
+      )}
 
       {submitError && (
         <div style={{

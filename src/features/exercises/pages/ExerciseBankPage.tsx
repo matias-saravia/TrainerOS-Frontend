@@ -10,20 +10,28 @@ import ErrorState from '../../../components/ErrorState'
 import { LIST_STEP, matchesSearch } from '../search'
 import './ExerciseBankPage.css'
 
-// 'Míos': only the trainer's own exercises, of any group
-type Filter = MuscleGroup | 'Todos' | 'Míos'
-const FILTERS: Filter[] = ['Todos', 'Míos', ...MUSCLE_GROUPS]
+// 'Míos': only the trainer's own (or customized) exercises; 'Con video': exercises with a video link
+type Filter = MuscleGroup | 'Todos' | 'Míos' | 'Con video'
+const FILTERS: Filter[] = ['Todos', 'Míos', 'Con video', ...MUSCLE_GROUPS]
 
 export default function ExerciseBankPage() {
   const navigate = useNavigate()
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState<Filter>('Todos')
 
-  const muscleQuery = activeFilter === 'Todos' || activeFilter === 'Míos' ? undefined : activeFilter
+  const muscleQuery =
+    activeFilter === 'Todos' || activeFilter === 'Míos' || activeFilter === 'Con video'
+      ? undefined
+      : activeFilter
   const { data: exercises = [], isLoading, error, refetch } = useExercises(muscleQuery)
 
   const filtered = useMemo(
-    () => exercises.filter(ex => (activeFilter !== 'Míos' || ex.trainer_id) && matchesSearch(ex, search)),
+    () =>
+      exercises.filter(ex => {
+        if (activeFilter === 'Míos' && !ex.trainer_id) return false
+        if (activeFilter === 'Con video' && !ex.video_url?.trim()) return false
+        return matchesSearch(ex, search)
+      }),
     [exercises, search, activeFilter],
   )
 
@@ -94,8 +102,10 @@ export default function ExerciseBankPage() {
           <div className="exercise-bank__empty">
             <p>
               {activeFilter === 'Míos' && search.trim() === ''
-                ? 'Todavía no creaste ejercicios propios. Los generales ya están en "Todos".'
-                : 'No encontramos ejercicios con esa búsqueda.'}
+                ? 'Todavía no creaste ni personalizaste ejercicios propios. Podés editar cualquiera en "Todos".'
+                : activeFilter === 'Con video' && search.trim() === ''
+                  ? 'Todavía no cargaste videos. Editá cualquier ejercicio para pegarle un link de YouTube.'
+                  : 'No encontramos ejercicios con esa búsqueda.'}
             </p>
             <button
               className="btn-primary"
@@ -122,7 +132,7 @@ export default function ExerciseBankPage() {
             </thead>
             <tbody>
               {filtered.slice(0, visible).map(ex => (
-                <ExerciseCard key={ex.id} exercise={ex} onEdit={ex.trainer_id ? handleEdit : undefined} />
+                <ExerciseCard key={ex.id} exercise={ex} onEdit={handleEdit} />
               ))}
             </tbody>
           </table>

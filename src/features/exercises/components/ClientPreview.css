@@ -154,3 +154,5 @@
 .client-preview__exercise-name { font-size: 32px; font-weight: 800; line-height: 1; }
 .client-preview__instructions-empty { font-style: normal; color: var(--on-navy-2); }
 .client-preview__instructions-label { font-size: 14px; letter-spacing: 0; text-transform: none; color: var(--on-navy-2); }
+.client-preview__external { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: var(--radius-sm); color: #ffffff; font-size: 13px; font-weight: 600; text-decoration: none; }
+.client-preview__external:hover { border-color: #ffffff; }
