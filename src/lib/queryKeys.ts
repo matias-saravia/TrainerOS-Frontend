@@ -57,3 +57,9 @@ export const clientRoutineKeys = {
   withDays: (clientId: string) =>
     [...clientRoutineKeys.byClient(clientId), 'days'] as const,
 }
+
+export const trainerPageKeys = {
+  all: ['trainer-page'] as const,
+  mine: (trainerId: string) => [...trainerPageKeys.all, 'mine', trainerId] as const,
+  public: (slug: string) => [...trainerPageKeys.all, 'public', slug] as const,
+}

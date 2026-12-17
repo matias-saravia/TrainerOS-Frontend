@@ -22,6 +22,9 @@ const WorkoutSessionPage = lazy(() => import('../features/client/pages/WorkoutSe
 const StudentProgressPage = lazy(() => import('../features/client/pages/StudentProgressPage'))
 const StudentProfilePage = lazy(() => import('../features/client/pages/StudentProfilePage'))
 const ExerciseDetailPage = lazy(() => import('../features/client/pages/ExerciseDetailPage'))
+const TrainerPublicPage = lazy(() => import('../features/trainer-page/pages/TrainerPublicPage'))
+const LegacyTrainerLink = lazy(() => import('../features/trainer-page/pages/LegacyTrainerLink'))
+const PageEditorPage = lazy(() => import('../features/trainer-page/pages/PageEditorPage'))
 
 const router = createBrowserRouter([
   {
@@ -44,8 +47,18 @@ const router = createBrowserRouter([
     path: '/terminos',
     element: <LegalPage doc="terminos" />,
   },
+  // ── A trainer's public page and their students' access ──
+  // Fixed routes always win over /:slug; RESERVED_SLUGS keeps trainers off them.
   {
     path: '/t/:slug',
+    element: <LegacyTrainerLink />,
+  },
+  {
+    path: '/:slug',
+    element: <TrainerPublicPage />,
+  },
+  {
+    path: '/:slug/login',
     element: <TrainerAccessPage />,
   },
   {
@@ -69,6 +82,7 @@ const router = createBrowserRouter([
       { path: 'entrenamientos/ejercicios/nuevo',      element: <NuevoEjercicioPage /> },
       { path: 'entrenamientos/ejercicios/:id/editar', element: <NuevoEjercicioPage /> },
       { path: 'finanzas',                             element: <FinanzasPage /> },
+      { path: 'mi-pagina',                            element: <PageEditorPage /> },
     ],
   },
   // ── Client (Alumno) routes — completely separate from admin ──

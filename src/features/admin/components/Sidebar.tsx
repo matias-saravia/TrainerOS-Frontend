@@ -8,18 +8,22 @@ import {
   LogOut,
   Library,
   BookOpen,
+  Globe,
 } from 'lucide-react'
 import { useAuth } from '../../auth'
 import Logo from '../../../components/Logo'
 import { MANUAL_URL } from '../../../lib/constants'
 import './Sidebar.css'
 
+// mobile: false keeps an item off the bottom bar, which fits five. "Mi página"
+// is reached on a phone from the icon in the top bar.
 const navItems = [
-  { to: '/admin/dashboard',                 icon: LayoutDashboard, label: 'Panel',      end: false },
-  { to: '/admin/clientes',                  icon: Users,           label: 'Alumnos',    end: false },
-  { to: '/admin/entrenamientos',            icon: Dumbbell,        label: 'Rutinas',    end: true },
-  { to: '/admin/entrenamientos/ejercicios', icon: Library,         label: 'Ejercicios', end: false },
-  { to: '/admin/finanzas',                  icon: CreditCard,      label: 'Finanzas',   end: false },
+  { to: '/admin/dashboard',                 icon: LayoutDashboard, label: 'Panel',      end: false, mobile: true },
+  { to: '/admin/clientes',                  icon: Users,           label: 'Alumnos',    end: false, mobile: true },
+  { to: '/admin/entrenamientos',            icon: Dumbbell,        label: 'Rutinas',    end: true,  mobile: true },
+  { to: '/admin/entrenamientos/ejercicios', icon: Library,         label: 'Ejercicios', end: false, mobile: true },
+  { to: '/admin/finanzas',                  icon: CreditCard,      label: 'Finanzas',   end: false, mobile: true },
+  { to: '/admin/mi-pagina',                 icon: Globe,           label: 'Mi página',  end: false, mobile: false },
 ]
 
 export default function Sidebar() {
@@ -82,7 +86,7 @@ export default function Sidebar() {
 
       {/* ── Mobile bottom navigation ──────────────────── */}
       <nav className="bottom-nav" aria-label="Principal">
-        {navItems.map(({ to, icon: Icon, label, end }) => (
+        {navItems.filter(item => item.mobile).map(({ to, icon: Icon, label, end }) => (
           <NavLink
             key={to}
             to={to}
