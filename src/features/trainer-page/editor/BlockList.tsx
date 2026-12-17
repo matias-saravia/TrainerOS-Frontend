@@ -35,7 +35,9 @@ function SortableBlock({ block, index, count, open, hasWhatsapp, onToggle, onUpd
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id })
   const info = BLOCK_INFO[block.type]
   const Icon = info.icon
+  // The block's own title, when it says something its type does not
   const summary = blockSummary(block)
+  const showSummary = summary !== '' && summary.toLowerCase() !== info.label.toLowerCase()
   const formId = `pe-block-${block.id}`
 
   return (
@@ -59,7 +61,7 @@ function SortableBlock({ block, index, count, open, hasWhatsapp, onToggle, onUpd
           <Icon size={18} strokeWidth={1.75} className="pe-block__icon" />
           <span className="pe-block__names">
             <span className="pe-block__label">{info.label}{block.hidden && <span className="pe-block__tag">Oculto</span>}</span>
-            {summary && <span className="pe-block__summary">{summary}</span>}
+            {showSummary && <span className="pe-block__summary">{summary}</span>}
           </span>
           <ChevronDown size={18} className="pe-block__chevron" />
         </button>

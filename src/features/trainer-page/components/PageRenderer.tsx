@@ -47,7 +47,8 @@ export default function PageRenderer({ doc, slug, trainerName, preview = false }
       </main>
 
       <footer className="tp-foot">
-        <span>{trainerName}</span>
+        {/* The content is the trainer's: the rights are theirs, not TrainerOS's */}
+        <span>© {new Date().getFullYear()} {trainerName}. Todos los derechos reservados.</span>
         <a href="/" className="tp-foot__made">Página hecha con TrainerOS</a>
       </footer>
 
