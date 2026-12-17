@@ -546,6 +546,38 @@ export type Database = {
           },
         ]
       }
+      trainer_pages: {
+        Row: {
+          draft: Json
+          published: Json | null
+          published_at: string | null
+          trainer_id: string
+          updated_at: string
+        }
+        Insert: {
+          draft?: Json
+          published?: Json | null
+          published_at?: string | null
+          trainer_id: string
+          updated_at?: string
+        }
+        Update: {
+          draft?: Json
+          published?: Json | null
+          published_at?: string | null
+          trainer_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trainer_pages_trainer_id_fkey"
+            columns: ["trainer_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       weight_entries: {
         Row: {
           client_id: string
@@ -702,6 +734,15 @@ export type Database = {
           movimientos: number
           tipo: string
           total: number
+        }[]
+      }
+      get_trainer_page: {
+        Args: { p_slug: string }
+        Returns: {
+          apellido: string
+          avatar_url: string
+          nombre: string
+          page: Json
         }[]
       }
       get_trainer_public: {

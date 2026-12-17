@@ -8,7 +8,7 @@ import {
   useActivityHeatmap,
 } from '../hooks/useDashboardStats'
 import { useAuth } from '../../auth'
-import { getTrainerLink } from '../../../utils/trainerLink'
+import { getTrainerLoginLink } from '../../../utils/trainerLink'
 import { CLIENT_STATUS } from '../clientStatus'
 import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import ErrorState from '../../../components/ErrorState'
@@ -69,7 +69,7 @@ export default function DashboardPage() {
   const navigate = useNavigate()
   const [copied, setCopied] = useState(false)
   const { profile } = useAuth()
-  const trainerLink = getTrainerLink(profile?.slug)
+  const trainerLink = getTrainerLoginLink(profile?.slug)
 
   const { data: stats, isLoading: loadingStats, error: errorStats, refetch: refetchStats } = useDashboardStats()
   const { data: recentClients = [], isLoading: loadingClients } = useRecentClients()

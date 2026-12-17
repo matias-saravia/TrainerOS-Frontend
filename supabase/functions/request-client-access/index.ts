@@ -124,7 +124,7 @@ async function accountState(admin: SupabaseClient, email: string) {
 
 /** Emails the link that confirms a sign-up; it brings the student back to the trainer's page. */
 async function sendConfirmation(admin: SupabaseClient, appUrl: string, slug: string, email: string) {
-  const { error } = await admin.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${appUrl}/t/${slug}` } })
+  const { error } = await admin.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${appUrl}/${slug}/login` } })
   if (error) {
     console.error('Confirmation email not sent:', error)
     return false
@@ -137,7 +137,7 @@ async function hasPassword(admin: SupabaseClient, email: string) {
 }
 
 async function sendLink(admin: SupabaseClient, appUrl: string, slug: string, email: string) {
-  const { error } = await admin.auth.signInWithOtp({ email, options: { emailRedirectTo: `${appUrl}/t/${slug}` } })
+  const { error } = await admin.auth.signInWithOtp({ email, options: { emailRedirectTo: `${appUrl}/${slug}/login` } })
   if (error) throw error
   return { status: 'email_sent' }
 }
