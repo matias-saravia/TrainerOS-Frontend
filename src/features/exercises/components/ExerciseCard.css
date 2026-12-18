@@ -12,8 +12,8 @@
 .exercise-row .hoja__name { overflow-wrap: break-word; }
 .exercise-row__name-wrap { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
 .exercise-row__video { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--radius-sm); background: var(--color-success-bg); color: var(--color-success); flex-shrink: 0; }
-.exercise-row__muscle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.exercise-row__secondary { margin-left: 8px; font-size: 14px; color: var(--color-on-surface-var); }
+/* Every group it works, as tags, the main one first; they wrap instead of being cut */
+.exercise-row__groups { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .exercise-row__actions {
   display: inline-flex;
@@ -40,9 +40,9 @@
 }
 .exercise-row__add-video:hover { border-style: solid; border-color: var(--color-midnight-blue); color: var(--color-midnight-blue); }
 
-/* Narrow desktop / laptop: hide instruction & secondary muscles so columns never crowd */
+/* Narrow desktop / laptop: hide the instruction so columns never crowd */
 @media (max-width: 1200px) {
-  .exercise-row__howto, .exercise-row__secondary { display: none; }
+  .exercise-row__howto { display: none; }
   .exercise-table__col-name { width: auto; }
   .exercise-table__col-muscle { width: 150px; }
   .exercise-row__level { width: 120px; }
