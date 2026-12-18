@@ -18,6 +18,8 @@ export interface RenderContext {
   doc: PageDoc
   slug: string
   trainerName: string
+  /** Drawn inside another page (the editor, the TrainerOS landing): that page owns the h1 */
+  embedded?: boolean
 }
 
 const WHATSAPP_MESSAGE = 'Hola! Vi tu página y quiero más información.'
@@ -79,7 +81,9 @@ function Hero({ props, ctx, first }: { props: HeroProps; ctx: RenderContext; fir
         </div>
       )}
       <div className="tp-hero__body">
-        {first ? <h1 className="tp-hero__title">{title}</h1> : <h2 className="tp-hero__title">{title}</h2>}
+        {first && !ctx.embedded
+          ? <h1 className="tp-hero__title">{title}</h1>
+          : <h2 className="tp-hero__title">{title}</h2>}
         {props.subtitle && <Paragraphs text={props.subtitle} className="tp-hero__sub" />}
         <PageCta button={props.button} ctx={ctx} />
       </div>

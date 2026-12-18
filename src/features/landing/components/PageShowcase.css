@@ -1,0 +1,115 @@
+/* ── "Tu página": the trainer's own page, shown working ──
+   White sheet after the navy hero. Left, what it is and the address it lives
+   at; right, a real page in a phone, with the style controls above it. The
+   phone stays in view on desktop while the points scroll past. */
+.showcase {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(320px, 5fr);
+  gap: 32px clamp(32px, 5vw, 80px);
+  align-items: start;
+  padding: 88px var(--gutter) 96px;
+  background: var(--color-surface);
+  scroll-margin-top: 72px;
+}
+
+.showcase__title { max-width: 14ch; font-size: clamp(52px, 7.6vw, 96px); color: var(--color-midnight-blue); }
+.showcase__title span { display: block; }
+.showcase__lead { max-width: 52ch; margin-top: 20px; font-size: 19px; line-height: 1.5; color: var(--color-on-surface-var); }
+
+/* The address is the promise: set large, in the display face, the trainer's part underlined */
+.showcase__url {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin: 32px 0 8px;
+  font-family: var(--font-display);
+  font-size: clamp(34px, 4.4vw, 58px);
+  font-weight: 800;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.showcase__url-host { color: var(--color-dusty-blue); }
+.showcase__url-name {
+  color: var(--color-midnight-blue);
+  text-decoration: underline;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.12em;
+}
+
+.showcase__points { margin-top: 36px; }
+.showcase__points > div { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 6px 24px; padding: 16px 0; }
+.showcase__points dt { font-size: 17px; font-weight: 700; color: var(--color-midnight-blue); }
+.showcase__points dd { max-width: 52ch; font-size: 16px; color: var(--color-on-surface-var); }
+
+.showcase__actions { margin-top: 32px; }
+
+/* ── The demo ── */
+.showcase__demo { position: sticky; top: 96px; display: grid; justify-items: center; gap: 18px; }
+
+.showcase__style { display: grid; justify-items: center; gap: 10px; border: 0; }
+.showcase__style legend { margin-bottom: 10px; font-size: 14px; font-weight: 700; color: var(--color-midnight-blue); text-align: center; }
+.showcase__themes { display: inline-flex; padding: 3px; border: 1px solid var(--color-ivory); border-radius: var(--radius-md); background: var(--color-surface); }
+.showcase__theme {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-dusty-blue);
+  cursor: pointer;
+}
+.showcase__theme:hover { color: var(--color-midnight-blue); }
+.showcase__theme--on, .showcase__theme--on:hover { background: var(--color-midnight-blue); color: #fff; }
+
+.showcase__colors { display: flex; gap: 10px; }
+.showcase__color {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 3px solid var(--color-surface);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--color-ivory);
+  cursor: pointer;
+}
+.showcase__color--on { box-shadow: 0 0 0 2px var(--color-midnight-blue); }
+
+.showcase__phone { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.showcase__screen {
+  width: min(100%, 360px);
+  height: min(640px, calc(100dvh - 260px));
+  min-height: 480px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 10px solid var(--color-deep-navy);
+  border-radius: 34px;
+  background: var(--color-deep-navy);
+  box-shadow: 0 30px 60px -24px rgba(15, 26, 43, 0.45);
+  scrollbar-width: none;
+}
+.showcase__screen::-webkit-scrollbar { display: none; }
+.showcase__screen > div { min-height: 100%; }
+.showcase__screen .tp { border-radius: 24px; }
+.showcase__phone figcaption { max-width: 36ch; font-size: 14px; color: var(--color-dusty-blue); text-align: center; }
+
+/* Phones and tablets: title, address, the page itself, then the points */
+@media (max-width: 900px) {
+  .showcase { grid-template-columns: minmax(0, 1fr); gap: 0; padding-block: 56px 64px; }
+  .showcase__text { display: contents; }
+  .showcase__title { order: 1; }
+  .showcase__lead { order: 2; }
+  .showcase__url { order: 3; }
+  .showcase__demo { order: 4; position: static; margin-top: 28px; }
+  .showcase__points { order: 5; }
+  .showcase__actions { order: 6; }
+  .showcase__points > div { grid-template-columns: 1fr; }
+  .showcase__screen { height: 560px; min-height: 0; }
+}
+
+/* On touch screens the phone is shown still: a swipe on it scrolls the page, never traps it */
+@media (hover: none), (max-width: 900px) {
+  .showcase__screen { overflow: hidden; }
+  .showcase__scroll-hint { display: none; }
+}
