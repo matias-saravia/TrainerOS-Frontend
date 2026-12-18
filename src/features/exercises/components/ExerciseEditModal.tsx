@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { AlertCircle, ExternalLink, Info, Link2, X } from 'lucide-react'
+import { AlertCircle, ExternalLink, Info, Link2, Search, X } from 'lucide-react'
 import type { Tables } from '../../../lib/supabase'
 import { MUSCLE_GROUPS, type Difficulty, type MuscleGroup } from '../api/exercises.api'
 import { useSaveTrainerExercise } from '../hooks/useExercises'
-import { parseVideoUrl } from '../../../utils/video'
+import { buildYoutubeSearchUrl, parseVideoUrl } from '../../../utils/video'
 import './ExerciseEditModal.css'
 
 interface ExerciseEditModalProps {
@@ -132,9 +132,21 @@ export default function ExerciseEditModal({ exercise, onSaved, onClose }: Exerci
 
             {/* Video URL first so coaches can paste a YouTube link right away */}
             <div className="eem-field">
-              <label htmlFor="eem-video" className="eem-label">
-                Link del video (YouTube o Vimeo)
-              </label>
+              <div className="eem-label-row">
+                <label htmlFor="eem-video" className="eem-label">
+                  Link del video (YouTube o Vimeo)
+                </label>
+                <a
+                  href={buildYoutubeSearchUrl(nombre)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="eem-yt-search"
+                >
+                  <Search size={13} strokeWidth={2} aria-hidden="true" />
+                  Buscar en YouTube
+                  <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              </div>
               <div className="eem-url-wrap">
                 <Link2 size={15} strokeWidth={1.75} className="eem-url-icon" aria-hidden="true" />
                 <input

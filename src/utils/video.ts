@@ -118,3 +118,13 @@ export function parseVideoUrl(inputUrl?: string | null): ParsedVideo {
     originalInput: inputUrl,
   }
 }
+
+/**
+ * Builds a YouTube search URL targeting short technique demos for an exercise,
+ * so trainers can find and paste a video link in seconds.
+ */
+export function buildYoutubeSearchUrl(exerciseName: string): string {
+  const clean = exerciseName.trim()
+  const query = clean ? `${clean} tecnica shorts` : 'ejercicios gimnasio tecnica shorts'
+  return `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`
+}

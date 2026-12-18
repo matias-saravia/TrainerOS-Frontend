@@ -1,9 +1,10 @@
 import { useState, type FormEvent, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, FileText, Video, AlertCircle, Info } from 'lucide-react'
+import { ArrowLeft, FileText, Video, AlertCircle, Info, Search, ExternalLink } from 'lucide-react'
 import { MUSCLE_GROUPS, type MuscleGroup, type Difficulty } from '../api/exercises.api'
 import { useCreateExercise, useExercise, useSaveTrainerExercise } from '../hooks/useExercises'
 import { useAuth } from '../../auth'
+import { buildYoutubeSearchUrl } from '../../../utils/video'
 import ClientPreview from '../components/ClientPreview'
 import './NuevoEjercicioPage.css'
 
@@ -349,9 +350,21 @@ export default function NuevoEjercicioPage() {
             </div>
 
             <div className="ne-field">
-              <label htmlFor="ne-video" className="ne-label">
-                Link del video (YouTube o Vimeo)
-              </label>
+              <div className="ne-label-row">
+                <label htmlFor="ne-video" className="ne-label">
+                  Link del video (YouTube o Vimeo)
+                </label>
+                <a
+                  href={buildYoutubeSearchUrl(form.nombre)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="ne-yt-search"
+                >
+                  <Search size={13} strokeWidth={2} aria-hidden="true" />
+                  Buscar en YouTube
+                  <ExternalLink size={12} strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              </div>
               <div className="ne-url-wrap">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="ne-url-icon">
                   <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
