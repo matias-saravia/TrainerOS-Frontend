@@ -17,7 +17,7 @@ interface Props {
 
 /** A trainer's page. The same component draws the public page and the editor preview. */
 export default function PageRenderer({ doc, slug, trainerName, preview = false }: Props) {
-  const ctx: RenderContext = { doc, slug, trainerName }
+  const ctx: RenderContext = { doc, slug, trainerName, embedded: preview }
   const blocks = doc.blocks.filter(b => !b.hidden)
   const wa = whatsappUrl(doc.whatsapp, 'Hola! Vi tu página y quiero más información.')
   const style = { '--tp-accent': doc.accent, '--tp-on-accent': textOn(doc.accent) } as CSSProperties
@@ -48,7 +48,8 @@ export default function PageRenderer({ doc, slug, trainerName, preview = false }
 
       <footer className="tp-foot">
         {/* The content is the trainer's: the rights are theirs, not TrainerOS's */}
-        <span>© {new Date().getFullYear()} {trainerName}. Todos los derechos reservados.</span>
+        {/* The landing prerenders an example page: the year may differ from the build's */}
+        <span suppressHydrationWarning>© {new Date().getFullYear()} {trainerName}. Todos los derechos reservados.</span>
         <a href="/" className="tp-foot__made">Página hecha con TrainerOS</a>
       </footer>
 

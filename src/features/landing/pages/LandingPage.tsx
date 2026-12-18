@@ -4,6 +4,7 @@ import { ArrowRight, Check, Plus } from 'lucide-react'
 import Logo from '../../../components/Logo'
 import { MANUAL_URL } from '../../../lib/constants'
 import DemoVideo from '../components/DemoVideo'
+import PageShowcase from '../components/PageShowcase'
 import './LandingPage.css'
 
 const SIGN_UP = '/login?modo=registro'
@@ -121,6 +122,7 @@ export default function LandingPage() {
           <Logo />
         </Link>
         <nav aria-label="Cuenta">
+          <a href="#tu-pagina" className="landing-nav__link landing-nav__link--student">Tu página</a>
           <a href={MANUAL_URL} className="landing-nav__link landing-nav__link--student">Manual</a>
           <a href="#alumnos" className="landing-nav__link landing-nav__link--student">Soy alumno</a>
           <Link to="/login" className="landing-nav__link">Entrar</Link>
@@ -168,6 +170,8 @@ export default function LandingPage() {
           </table>
         </figure>
       </section>
+
+      <PageShowcase />
 
       <section className="landing-section" aria-labelledby="landing-how">
         <h2 id="landing-how" className="landing-section__title">Tu primer alumno entrena hoy</h2>
