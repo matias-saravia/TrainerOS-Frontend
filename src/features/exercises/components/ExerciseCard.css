@@ -1,5 +1,7 @@
 .exercise-row__name-wrap { display: inline-flex; align-items: center; gap: 8px; }
 .exercise-row__video { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: var(--radius-sm); background: var(--color-success-bg); color: var(--color-success); flex-shrink: 0; }
+.exercise-row__add-video { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; padding: 4px 8px; vertical-align: middle; border: 1px dashed var(--color-ivory); border-radius: var(--radius-sm); background: none; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--color-dusty-blue); white-space: nowrap; cursor: pointer; }
+.exercise-row__add-video:hover { border-style: solid; border-color: var(--color-midnight-blue); color: var(--color-midnight-blue); }
 .exercise-row__muscle { white-space: nowrap; }
 .exercise-row__secondary { margin-left: 8px; font-size: 14px; color: var(--color-on-surface-var); }
 .exercise-row__level { white-space: nowrap; font-weight: 600; color: var(--color-on-surface-var); }

@@ -4,7 +4,7 @@ import Logo from '../../components/Logo'
 import './LegalPage.css'
 
 const CONTACT = 'tucoding15@gmail.com'
-const UPDATED = '28 de noviembre de 2026'
+const UPDATED = '17 de diciembre de 2026'
 const YEAR = new Date().getFullYear()
 
 type LegalDoc = 'privacidad' | 'terminos'
@@ -64,6 +64,10 @@ function Privacy() {
           </li>
           <li>Las rutinas, los ejercicios y los videos que cargás.</li>
           <li>Los movimientos de Finanzas que anotás a mano. TrainerOS no procesa pagos.</li>
+          <li>
+            Si armás tu página: los textos, las fotos, los precios y los datos de contacto que pongas. Lo que
+            publicás lo puede ver cualquiera que entre a tu link; el borrador lo ves solo vos.
+          </li>
         </ul>
         <h3>Si sos alumno</h3>
         <ul>
@@ -248,6 +252,11 @@ function Terms() {
         <p>
           Las rutinas, ejercicios y datos que cargás siguen siendo tuyos. Solo los guardamos y los mostramos para que
           la aplicación funcione. Los videos de YouTube o Vimeo se rigen por las condiciones de esas plataformas.
+        </p>
+        <p>
+          Lo que publicás en tu página es público. Sos responsable de que sea correcto y de tener derecho a usar las
+          fotos: si aparecen otras personas, por ejemplo tus alumnos, necesitás su permiso. Podés despublicar tu
+          página cuando quieras.
         </p>
       </Section>
 

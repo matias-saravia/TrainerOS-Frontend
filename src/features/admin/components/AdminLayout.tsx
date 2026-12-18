@@ -1,5 +1,5 @@
-import { Outlet, useNavigate } from 'react-router-dom'
-import { BookOpen, LogOut } from 'lucide-react'
+import { Link, Outlet, useNavigate } from 'react-router-dom'
+import { BookOpen, Globe, LogOut } from 'lucide-react'
 import { MANUAL_URL } from '../../../lib/constants'
 import { useAuth } from '../../auth'
 import Logo from '../../../components/Logo'
@@ -23,6 +23,9 @@ function MobileTopbar() {
   return (
     <header className="mobile-topbar">
       <Logo size={24} />
+      <Link className="mobile-topbar__icon" to="/admin/mi-pagina" aria-label="Mi página">
+        <Globe size={20} strokeWidth={1.5} />
+      </Link>
       <a className="mobile-topbar__icon" href={MANUAL_URL} target="_blank" rel="noopener" aria-label="Manual de uso">
         <BookOpen size={20} strokeWidth={1.5} />
       </a>

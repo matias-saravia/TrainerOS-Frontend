@@ -197,6 +197,16 @@ function ExercisePickerItem({
               Video
             </span>
           )}
+          {!hasVideo && onEdit && (
+            <button
+              type="button"
+              className="ep-item__video-add"
+              onClick={() => onEdit(exercise)}
+              aria-label={`Agregar video a ${exercise.nombre}`}
+            >
+              + Video
+            </button>
+          )}
         </span>
       </div>
 

@@ -8,7 +8,7 @@ import EmptyState from '../../../components/EmptyState'
 import ConfirmModal from '../../../components/ConfirmModal'
 import AssignRoutineModal from '../components/AssignRoutineModal'
 import { useAuth } from '../../auth'
-import { getTrainerLink } from '../../../utils/trainerLink'
+import { getTrainerLoginLink } from '../../../utils/trainerLink'
 import { CLIENT_STATUS, PLAN_LABELS } from '../clientStatus'
 import './ClientesPage.css'
 
@@ -35,7 +35,7 @@ export default function ClientesPage() {
 
   const handleCopyClientLink = (clientId: string, e: React.MouseEvent) => {
     e.stopPropagation()
-    navigator.clipboard.writeText(getTrainerLink(profile?.slug)).then(() => {
+    navigator.clipboard.writeText(getTrainerLoginLink(profile?.slug)).then(() => {
       setCopiedClientId(clientId)
       setTimeout(() => setCopiedClientId(null), 2000)
     })

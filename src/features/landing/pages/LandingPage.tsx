@@ -4,6 +4,7 @@ import { ArrowRight, Check, Plus } from 'lucide-react'
 import Logo from '../../../components/Logo'
 import { MANUAL_URL } from '../../../lib/constants'
 import DemoVideo from '../components/DemoVideo'
+import PageShowcase from '../components/PageShowcase'
 import './LandingPage.css'
 
 const SIGN_UP = '/login?modo=registro'
@@ -18,14 +19,15 @@ const sample = [
 
 const steps = [
   { title: 'Armá la rutina', text: 'Bloques, series, repeticiones y descanso, con tus propios ejercicios y videos.' },
-  { title: 'Pasale tu link', text: 'Tenés una página de acceso propia, con tu nombre. Es la misma para todos tus alumnos.' },
+  { title: 'Pasale tu link', text: 'Un link con tu nombre, el mismo para todos tus alumnos. Ahí también podés armar tu propia página.' },
   { title: 'Se registra solo', text: 'Pone su correo, carga sus datos y medidas, y crea su contraseña. Si preferís, lo cargás vos.' },
   { title: 'Le asignás rutinas y entrena', text: 'Sin instalar nada: abre sus rutinas en el celular y registra cada serie y su peso.' },
 ]
 
 const features = [
   ['Rutinas', 'Editalas cuando quieras. Las sesiones ya hechas conservan lo que se entrenó ese día.'],
-  ['Banco de ejercicios', 'El tuyo: con instrucciones y video de YouTube o Vimeo.'],
+  ['Banco de ejercicios', 'Más de 1.100 ya cargados, con la técnica paso a paso. Sumá los tuyos o editá cualquiera con tu video de YouTube o Vimeo.'],
+  ['Tu propia página', 'Una web con tu nombre para mostrar tus planes y precios y recibir consultas por WhatsApp. La armás con bloques, sin saber de diseño.'],
   ['Cargas e historial', 'Cada alumno ve cuánto levantó antes. Vos ves lo que registra.'],
   ['Finanzas', 'Un libro diario de entradas y salidas, con el resumen de cada mes.'],
   ['Vista previa', 'Mirá la pantalla de cualquier alumno sin tocar sus datos.'],
@@ -51,7 +53,11 @@ const faqs = [
   },
   {
     q: '¿Puedo usar mis propios ejercicios?',
-    a: 'Sí. Tenés tu banco de ejercicios, con instrucciones y video de YouTube o Vimeo.',
+    a: 'Sí. Tenés más de 1.100 ejercicios ya cargados y podés sumar los tuyos, con instrucciones y video de YouTube o Vimeo. También podés editar los de la biblioteca: el cambio es solo para vos y tus alumnos.',
+  },
+  {
+    q: '¿Puedo tener mi propia página web?',
+    a: 'Sí. Desde Mi página la armás con bloques: portada, sobre mí, planes y precios, fotos, testimonios, contacto y preguntas. Elegís el estilo y tu color, y queda en traineros.com.ar/tu-nombre, lista para compartir en Instagram.',
   },
   {
     q: '¿Qué ve el alumno?',
@@ -116,6 +122,7 @@ export default function LandingPage() {
           <Logo />
         </Link>
         <nav aria-label="Cuenta">
+          <a href="#tu-pagina" className="landing-nav__link landing-nav__link--student">Tu página</a>
           <a href={MANUAL_URL} className="landing-nav__link landing-nav__link--student">Manual</a>
           <a href="#alumnos" className="landing-nav__link landing-nav__link--student">Soy alumno</a>
           <Link to="/login" className="landing-nav__link">Entrar</Link>
@@ -163,6 +170,8 @@ export default function LandingPage() {
           </table>
         </figure>
       </section>
+
+      <PageShowcase />
 
       <section className="landing-section" aria-labelledby="landing-how">
         <h2 id="landing-how" className="landing-section__title">Tu primer alumno entrena hoy</h2>

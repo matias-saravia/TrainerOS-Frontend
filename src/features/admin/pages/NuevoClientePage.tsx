@@ -8,7 +8,7 @@ import ConfirmModal from '../../../components/ConfirmModal'
 import LoadingSkeleton from '../../../components/LoadingSkeleton'
 import ErrorState from '../../../components/ErrorState'
 import AssignRoutineModal from '../components/AssignRoutineModal'
-import { getTrainerLink } from '../../../utils/trainerLink'
+import { getTrainerLoginLink } from '../../../utils/trainerLink'
 import { CLIENT_STATUS } from '../clientStatus'
 import './NuevoClientePage.css'
 
@@ -83,7 +83,7 @@ export default function NuevoClientePage() {
   const { data: assignedRoutines = [], isLoading: loadingAssigned } = useClientRoutines(id ?? '')
   const unassignRoutine = useUnassignRoutine()
 
-  const clientLink = getTrainerLink(profile?.slug)
+  const clientLink = getTrainerLoginLink(profile?.slug)
 
   const handleCopyLink = () => {
     if (!clientLink) return
@@ -722,7 +722,7 @@ export default function NuevoClientePage() {
               <span className="assigned-routines__link-label">Link de acceso: el alumno entra con {existingClient.email}</span>
             </div>
             <div className="assigned-routines__link-row">
-              <code className="assigned-routines__link-url">/t/{profile?.slug}</code>
+              <code className="assigned-routines__link-url">/{profile?.slug}/login</code>
               <button
                 type="button"
                 className={`assigned-routines__link-copy${linkCopied ? ' assigned-routines__link-copy--copied' : ''}`}
