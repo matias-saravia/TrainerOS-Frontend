@@ -269,6 +269,17 @@
   .block-ex-row__remove { opacity: 1; }
 }
 
+@media (max-width: 480px) {
+  .block-ex-row__thumb { display: none; }
+  .block-ex-row__name {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+
 /* "+ Ejercicio": big enough to hit, on a phone too */
 .block-card__add-ex { min-height: 36px; font-size: 13px; font-weight: 700; color: var(--color-midnight-blue); }
 @media (max-width: 1100px) {

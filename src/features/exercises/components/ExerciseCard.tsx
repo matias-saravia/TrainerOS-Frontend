@@ -33,28 +33,31 @@ export default function ExerciseCard({ exercise, onEdit, onAddVideo }: ExerciseC
       <td className="exercise-row__level">{exercise.dificultad}</td>
       <td className="exercise-row__howto">{exercise.instrucciones[0]}</td>
       <td className="hoja__end">
-        {!hasVideo && onAddVideo && (
-          <button
-            type="button"
-            className="exercise-row__add-video"
-            onClick={() => onAddVideo(exercise)}
-            aria-label={`Agregar video a ${exercise.nombre}`}
-            title="Pegá un link de YouTube o Vimeo"
-          >
-            <Plus size={13} strokeWidth={2} aria-hidden="true" />
-            Video
-          </button>
-        )}
-        {onEdit && (
-          <button
-            className="icon-action-btn"
-            onClick={() => onEdit(exercise)}
-            aria-label={`Editar ${exercise.nombre}`}
-            title={`Editar ${exercise.nombre}`}
-          >
-            <Pencil size={16} strokeWidth={1.5} />
-          </button>
-        )}
+        <div className="exercise-row__actions">
+          {!hasVideo && onAddVideo && (
+            <button
+              type="button"
+              className="exercise-row__add-video"
+              onClick={() => onAddVideo(exercise)}
+              aria-label={`Agregar video a ${exercise.nombre}`}
+              title="Pegá un link de YouTube o Vimeo"
+            >
+              <Plus size={13} strokeWidth={2} aria-hidden="true" />
+              Video
+            </button>
+          )}
+          {onEdit && (
+            <button
+              type="button"
+              className="icon-action-btn"
+              onClick={() => onEdit(exercise)}
+              aria-label={`Editar ${exercise.nombre}`}
+              title={`Editar ${exercise.nombre}`}
+            >
+              <Pencil size={16} strokeWidth={1.5} />
+            </button>
+          )}
+        </div>
       </td>
     </tr>
   )

@@ -124,14 +124,14 @@ export default function ExerciseBankPage() {
           <p className="exercise-bank__count" aria-live="polite">
             {filtered.length === 1 ? '1 ejercicio' : `${filtered.length} ejercicios`}
           </p>
-          <table className="hoja">
+          <table className="hoja exercise-table">
             <thead>
               <tr>
-                <th>Ejercicio</th>
-                <th>Grupo muscular</th>
+                <th className="exercise-table__col-name">Ejercicio</th>
+                <th className="exercise-table__col-muscle">Grupo muscular</th>
                 <th className="exercise-row__level">Dificultad</th>
                 <th className="exercise-row__howto">Instrucción</th>
-                <th className="hoja__end" aria-label="Acciones" />
+                <th className="hoja__end exercise-table__col-actions" aria-label="Acciones" />
               </tr>
             </thead>
             <tbody>
