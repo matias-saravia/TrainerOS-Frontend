@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════
--- TrainerOS — 00022: Preload verified YouTube Shorts / short technique videos
+-- TrainerOS — 00023: Preload verified YouTube Shorts / short technique videos
 -- Covers 67 core gym exercises (113 matching names across 00019 & 00020).
 -- Only updates global exercises (trainer_id IS NULL) that have no video yet,
 -- leaving any trainer-customized exercise completely untouched.

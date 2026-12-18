@@ -25,10 +25,13 @@ export default function ExerciseCard({ exercise, onEdit, onAddVideo }: ExerciseC
         </span>
       </td>
       <td className="exercise-row__muscle">
-        <span className="chip">{exercise.grupo_muscular}</span>
-        {exercise.grupos_secundarios?.slice(0, 2).map(g => (
-          <span key={g} className="exercise-row__secondary">{g}</span>
-        ))}
+        {/* Every group it works, the main one first */}
+        <span className="exercise-row__groups">
+          <span className="chip">{exercise.grupo_muscular}</span>
+          {exercise.grupos_secundarios?.filter(g => g !== exercise.grupo_muscular).map(g => (
+            <span key={g} className="chip">{g}</span>
+          ))}
+        </span>
       </td>
       <td className="exercise-row__level">{exercise.dificultad}</td>
       <td className="exercise-row__howto">{exercise.instrucciones[0]}</td>
